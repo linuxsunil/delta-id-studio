@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delta-ID Studio | Cognitive Pruning Engine for E-Learning</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .header-tag {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1 { font-size: 1.75rem; font-weight: 800; color: #0284c7; }
+    p.lead { color: var(--text-muted); font-size: 0.95rem; margin-top: 4px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      display: block;
+      font-size: 0.825rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      margin-bottom: 14px;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    button {
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    /* Output Panels */
+    .pruned-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      text-decoration: line-through;
+      margin: 3px;
+    }
+
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.85rem;
+    }
+
+    .diff-table th, .diff-table td {
+      border: 1px solid var(--border);
+      padding: 10px;
+      text-align: left;
+    }
+
+    .diff-table th { background: #f8fafc; font-weight: 600; }
+    .legacy-row { background: #fff1f2; }
+    .modern-row { background: #f0fdf4; }
+
+    .scenario-box {
+      border-left: 3px solid var(--primary);
+      background: #f0f9ff;
+      padding: 12px 16px;
+      border-radius: 0 6px 6px 0;
+      margin: 12px 0;
+      font-size: 0.9rem;
+    }
+
+    .option-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin: 6px 0;
+      font-size: 0.825rem;
+      cursor: pointer;
+    }
+
+    .option-btn:hover { background: #f8fafc; border-color: var(--primary); }
+    .feedback-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.825rem;
+    }
+
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-tag">Instructional Systems Architecture</div>
+    <h1>Delta-ID Studio</h1>
+    <p class="lead">Applies John Sweller's Expertise Reversal Effect to prune baseline curriculum and isolate the high-impact behavioral delta.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT COLUMN -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. Define Baseline & Target</span>
+        <select id="presetSelect" style="width: auto; margin-bottom: 0; padding: 4px 8px; font-size: 0.75rem;">
+          <option value="sepsis">Preset: Sepsis Protocol (Healthcare)</option>
+          <option value="security">Preset: Phishing Incident SOP (Cyber)</option>
+          <option value="sales">Preset: Value-Based Negotiation (Sales)</option>
+        </select>
+      </div>
+
+      <label for="audienceInput">Audience Profile & Existing Competencies</label>
+      <input type="text" id="audienceInput" value="ICU Registered Nurses with 3+ years experience. Fully understand vitals, sepsis symptoms, standard blood culture orders, and 30mL/kg saline resuscitation.">
+
+      <label for="topicInput">Module Title / Topic</label>
+      <input type="text" id="topicInput" value="Updated 2026 ICU Sepsis Fluid Resuscitation Guidelines">
+
+      <label for="sourceInput">Raw Policy, Standard, or Updated Content</label>
+      <textarea id="sourceInput" rows="10">Effective Q1 2026: Sepsis remains a critical systemic inflammatory response. All clinical staff must maintain hand hygiene and check vitals. In adult patients with septic shock and renal risk (eGFR < 60), fluid resuscitation with 0.9% Normal Saline must be replaced immediately with Balanced Crystalloids (Lactated Ringer's or Plasma-Lyte). Crucially, the target infusion window is shortened from 180 minutes to 60 minutes from MAP < 65 to reduce hyperchloremic acidosis and acute renal injury.</textarea>
+
+      <div class="btn-group">
+        <button class="btn-primary" id="runPruneBtn">Prune & Generate Delta Module</button>
+      </div>
+    </div>
+
+    <!-- OUTPUT COLUMN -->
+    <div class="card">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="preview">Interactive Micro-Module</button>
+        <button class="tab-btn" data-tab="prompt">LLM Prompt Engine</button>
+        <button class="tab-btn" data-tab="code">Export Standalone HTML</button>
+      </div>
+
+      <div id="tab-preview">
+        <div style="margin-bottom: 12px;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: #991b1b; text-transform: uppercase;">1. Pruned Baseline Fluff (Suppressed From Learner)</span>
+          <div id="prunedChips" style="margin-top: 6px;"></div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">2. 30-Second Diagnostic Dilemma</span>
+          <div class="scenario-box" id="scenarioPrompt"></div>
+          <div id="scenarioOptions"></div>
+          <div id="scenarioFeedback" class="feedback-box"></div>
+        </div>
+
+        <div style="margin-top: 20px;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: #166534; text-transform: uppercase;">3. The Delta Diff Card (Then vs. Now)</span>
+          <table class="diff-table">
+            <thead>
+              <tr>
+                <th>Legacy Practice (Retired)</th>
+                <th>2026 Protocol Delta (Active)</th>
+              </tr>
+            </thead>
+            <tbody id="diffTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-prompt" style="display: none;">
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">Copy this structured prompt into Gemini, Claude, or GPT-4o to process bespoke enterprise content:</p>
+        <textarea id="promptOutput" rows="16" readonly style="font-family: monospace; font-size: 0.75rem;"></textarea>
+      </div>
+
+      <div id="tab-code" style="display: none;">
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">Standalone, zero-dependency HTML module ready to embed directly in Articulate Rise or LMS:</p>
+        <textarea id="htmlExportOutput" rows="14" readonly style="font-family: monospace; font-size: 0.75rem;"></textarea>
+        <button class="btn-secondary" id="downloadHtmlBtn" style="width: 100%; margin-top: 8px;">Download Standalone .html</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const presets = {
+    sepsis: {
+      topic: "Updated 2026 ICU Sepsis Fluid Resuscitation Guidelines",
+      audience: "ICU Registered Nurses with 3+ years experience. Fully understand vitals, sepsis symptoms, standard blood culture orders, and 30mL/kg saline resuscitation.",
+      source: "Effective Q1 2026: Sepsis remains a critical systemic inflammatory response. All clinical staff must maintain hand hygiene and check vitals. In adult patients with septic shock and renal risk (eGFR < 60), fluid resuscitation with 0.9% Normal Saline must be replaced immediately with Balanced Crystalloids (Lactated Ringer's or Plasma-Lyte). Crucially, the target infusion window is shortened from 180 minutes to 60 minutes from MAP < 65 to reduce hyperchloremic acidosis and acute renal injury.",
+      pruned: ["Sepsis general definitions", "Hand hygiene & PPE protocol", "Basic vital sign checks", "Blood culture draw sequences"],
+      dilemma: "A 64-year-old post-op patient with known eGFR of 48 mL/min spikes a 39.1°C fever and MAP plunges to 56 mmHg. Blood cultures are drawn. Order set prompt opens. What fluid and time target do you initiate?",
+      options: [
+        { text: "0.9% Normal Saline 30mL/kg infused over 3 hours", correct: false, note: "Legacy standard. Causes acute hyperchloremic acidosis in renal-risk patients." },
+        { text: "Balanced Crystalloid (Lactated Ringer's) complete within 60 minutes", correct: true, note: "Correct 2026 Protocol Delta. Prevents acute kidney injury and hits the 1-hour window." },
+        { text: "Withhold fluid bolus until central line is established", correct: false, note: "Incorrect. Delays critical resuscitation beyond the 1-hour safe margin." }
+      ],
+      diff: [
+        { legacy: "0.9% Normal Saline standard across all shock admissions", modern: "Balanced Crystalloids (Lactated Ringer's / Plasma-Lyte) for renal risk (eGFR < 60)" },
+        { legacy: "Infusion completion window target of 180 minutes (3 hrs)", modern: "Accelerated completion window target within 60 minutes of MAP < 65" }
+      ]
+    },
+    security: {
+      topic: "SOP-SEC-04: Automated Phishing & Session Hijacking Response",
+      audience: "Level 2/3 IT Helpdesk Engineers with active Active Directory and Okta administrative privileges.",
+      source: "Mandatory Information Security Update: Password changes and user awareness reminders are now insufficient. When a compromised session cookie (AitM phishing) is verified, helpdesk must NOT merely trigger a password reset. You must immediately invalidate all active session tokens via the Okta Revoke Sessions API and quarantine the host device in EDR within 5 minutes.",
+      pruned: ["What is Phishing?", "Importance of Strong Passwords", "Basic Helpdesk Ticket Logging", "User Blame Reminders"],
+      dilemma: "A finance manager calls: 'I entered my 2FA code into an email prompt, and my Outlook web page refreshed weirdly.' Identity logs show an IP in another country accessing their session via existing token.",
+      options: [
+        { text: "Send a password reset link and instruct user to change credentials", correct: false, note: "Obsolete. Password change does not invalidate stolen AitM session cookies." },
+        { text: "Execute Okta API token revocation and isolate host device in EDR", correct: true, note: "Modern Delta. Kills active session hijack instantly." },
+        { text: "Log an IT security ticket and wait for Tier 3 triage", correct: false, note: "Too slow. Violates the 5-minute quarantine mandate." }
+      ],
+      diff: [
+        { legacy: "Trigger standard user password reset & security reminder email", modern: "Immediate API revocation of active session tokens (Okta/Entra)" },
+        { legacy: "Wait for Tier 3 manual verification before isolating device", modern: "Immediate 5-minute automated EDR network quarantine by Tier 2" }
+      ]
+    },
+    sales: {
+      topic: "Enterprise Value Negotiation & Discount Escalation",
+      audience: "Senior Account Executives with 4+ years closing enterprise SaaS deals.",
+      source: "Policy Update: Effective immediately, end-of-quarter 20% concession requests without scope clawbacks are permanently banned. AEs can no longer offer discounting to accelerate close date. Any rate concession must be matched by a contractual give-get: either multi-year commitment or reduced SLA tiers.",
+      pruned: ["Importance of active listening", "Basic sales funnel definitions", "How to log meetings in CRM"],
+      dilemma: "On the final day of Q3, a procurement director says: 'Give us a 15% discount right now and we sign before 5 PM. Otherwise, we delay to Q4.'",
+      options: [
+        { text: "Grant the 15% discount to hit quarterly quota", correct: false, note: "Violates new non-dilutive pricing guidelines." },
+        { text: "Offer the 15% discount conditioned on switching to a 3-year term with standard SLA", correct: true, note: "Correct Delta. Strict adherence to non-negotiable give-get policy." },
+        { text: "Refuse completely and offer zero flexibility", correct: false, note: "Misses contract expansion opportunity." }
+      ],
+      diff: [
+        { legacy: "Discretionary 15-20% discounts permitted to accelerate close dates", modern: "Zero unilateral discounts: all concessions require multi-year or SLA clawbacks" },
+        { legacy: "Verbal procurement agreement accepted before contract", modern: "Fully redlined contract required before quarter-end recognition" }
+      ]
+    }
+  };
+
+  let activeData = presets.sepsis;
+
+  function renderModule(data) {
+    // 1. Render Pruned Items
+    const chipsContainer = document.getElementById("prunedChips");
+    chipsContainer.innerHTML = data.pruned.map(item => `<span class="pruned-badge">✕ ${item}</span>`).join(" ");
+
+    // 2. Render Dilemma
+    document.getElementById("scenarioPrompt").innerText = data.dilemma;
+    const optionsContainer = document.getElementById("scenarioOptions");
+    const feedbackBox = document.getElementById("scenarioFeedback");
+    feedbackBox.style.display = "none";
+
+    optionsContainer.innerHTML = data.options.map((opt, i) => `
+      <button class="option-btn" onclick="checkOption(${i})">${opt.text}</button>
+    `).join("");
+
+    // 3. Render Diff Table
+    const tbody = document.getElementById("diffTableBody");
+    tbody.innerHTML = data.diff.map(row => `
+      <tr>
+        <td class="legacy-row"><strong>Former Standard:</strong> ${row.legacy}</td>
+        <td class="modern-row"><strong>Active Delta:</strong> ${row.modern}</td>
+      </tr>
+    `).join("");
+
+    // 4. Update Prompts & HTML Export
+    updatePromptAndExport(data);
+  }
+
+  window.checkOption = function(idx) {
+    const opt = activeData.options[idx];
+    const box = document.getElementById("scenarioFeedback");
+    box.style.display = "block";
+    if (opt.correct) {
+      box.style.background = "#f0fdf4";
+      box.style.border = "1px solid #bbf7d0";
+      box.style.color = "#166534";
+      box.innerHTML = `<strong>✓ Target Protocol Applied:</strong> ${opt.note}`;
+    } else {
+      box.style.background = "#fef2f2";
+      box.style.border = "1px solid #fecaca";
+      box.style.color = "#991b1b";
+      box.innerHTML = `<strong>✕ Obsolete Habit Detected:</strong> ${opt.note}`;
+    }
+  };
+
+  function updatePromptAndExport(data) {
+    const promptText = `# Delta-ID Cognitive Pruning Prompt
+Target Audience: ${data.audience}
+Module Objective: ${data.topic}
+Source Policy:
+${data.source}
+
+Execution Instructions:
+1. NEGATIVE FILTER: Identify and delete all baseline terminology, definitions, and common-sense steps already known by this audience.
+2. DIAGNOSTIC PROBE: Formulate a single 30-second situational challenge where former habits produce an error.
+3. THE DELTA CARD: Produce a two-column Markdown table comparing Legacy Practice vs 2026 Protocol Delta.`;
+
+    document.getElementById("promptOutput").value = promptText;
+
+    const standaloneHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${data.topic}</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; padding: 20px; line-height: 1.5; color: #1e293b; background: #fff; }
+    .box { border-left: 4px solid #0284c7; background: #f0f9ff; padding: 12px; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; font-size: 14px; }
+    th { background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <h3>${data.topic} (Delta-Only Micro-Module)</h3>
+  <div class="box"><strong>Operational Challenge:</strong> ${data.dilemma}</div>
+  <table>
+    <tr><th>Legacy Habit</th><th>Active Protocol Delta</th></tr>
+    ${data.diff.map(d => `<tr><td>${d.legacy}</td><td><strong>${d.modern}</strong></td></tr>`).join("")}
+  </table>
+</body>
+</html>`;
+    document.getElementById("htmlExportOutput").value = standaloneHtml;
+  }
+
+  // Preset switching
+  document.getElementById("presetSelect").addEventListener("change", (e) => {
+    activeData = presets[e.target.value];
+    document.getElementById("topicInput").value = activeData.topic;
+    document.getElementById("audienceInput").value = activeData.audience;
+    document.getElementById("sourceInput").value = activeData.source;
+    renderModule(activeData);
+  });
+
+  // Custom Run Button
+  document.getElementById("runPruneBtn").addEventListener("click", () => {
+    activeData = {
+      topic: document.getElementById("topicInput").value,
+      audience: document.getElementById("audienceInput").value,
+      source: document.getElementById("sourceInput").value,
+      pruned: ["Baseline prerequisite concepts", "General definitions", "Common sense reminders"],
+      dilemma: "Scenario based on your source: A real-world friction point occurs testing the updated guideline.",
+      options: [
+        { text: "Execute according to historical practice / former guideline", correct: false, note: "This represents the obsolete habit." },
+        { text: "Execute the new protocol delta as specified in your updated source", correct: true, note: "Correct execution of the new delta." }
+      ],
+      diff: [
+        { legacy: "Previous standard procedure", modern: "New standard procedure derived from source document" }
+      ]
+    };
+    renderModule(activeData);
+  });
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.dataset.tab;
+      document.getElementById("tab-preview").style.display = tab === "preview" ? "block" : "none";
+      document.getElementById("tab-prompt").style.display = tab === "prompt" ? "block" : "none";
+      document.getElementById("tab-code").style.display = tab === "code" ? "block" : "none";
+    });
+  });
+
+  // Download
+  document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+    const blob = new Blob([document.getElementById("htmlExportOutput").value], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "delta-module.html";
+    a.click();
+  });
+
+  // Initial render
+  renderModule(activeData);
+</script>
+</body>
+</html>
