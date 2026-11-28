@@ -3,634 +3,1515 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Delta-ID Studio | Cognitive Pruning Engine for E-Learning</title>
-  <!-- JSZip for 100% client-side SCORM .zip packaging -->
+  <title>Delta-ID Studio | Cognitive Pruning Engine</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
-      --bg: #f8fafc;
-      --card-bg: #ffffff;
-      --border: #cbd5e1;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
       --text: #0f172a;
       --text-muted: #64748b;
+      --text-xs: #94a3b8;
       --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --action-teal: #64968b;
-      --action-teal-hover: #538176;
-      --action-slate: #6b7c93;
-      --action-slate-hover: #566477;
-      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --primary-dark: #0369a1;
+      --primary-light: #e0f2fe;
+      --success: #16a34a;
+      --success-light: #dcfce7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --radius: 8px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.07);
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font-family);
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 24px;
-    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
 
-    .container { max-width: 1300px; margin: 0 auto; }
+    /* NAVBAR */
+    .navbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow-sm); }
+    .nav-brand { display: flex; align-items: center; gap: 10px; }
+    .nav-logo { width: 32px; height: 32px; background: linear-gradient(135deg, #0284c7, #0369a1); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: white; }
+    .nav-title { font-size: 1rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .nav-sub { font-size: 0.68rem; color: var(--text-muted); }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .badge { padding: 2px 8px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; cursor: default; }
+    .badge-sky { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-purple { background: var(--purple-light); color: var(--purple); }
+    .badge-orange { background: #fff7ed; color: #c2410c; }
 
-    header {
-      margin-bottom: 24px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 16px;
-    }
+    /* ENGINE STATUS */
+    .engine-bar { background: #0f172a; color: #94a3b8; font-size: 0.72rem; font-family: var(--mono); padding: 7px 24px; display: flex; align-items: center; gap: 16px; }
+    .engine-dot { width: 7px; height: 7px; border-radius: 50%; background: #374151; display: inline-block; margin-right: 5px; }
+    .engine-dot.active { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .engine-dot.warn { background: #fbbf24; }
+    .engine-dot.off { background: #374151; }
 
-    .header-tag {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 4px;
-    }
+    /* MAIN LAYOUT */
+    .main { display: grid; grid-template-columns: 400px 1fr; gap: 20px; padding: 20px 24px; max-width: 1500px; margin: 0 auto; }
+    @media (max-width: 1100px) { .main { grid-template-columns: 1fr; } }
 
-    h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; }
-    p.lead { color: var(--text-muted); font-size: 0.95rem; margin-top: 4px; }
+    /* PANELS */
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 16px; }
+    .panel:last-child { margin-bottom: 0; }
+    .panel-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); }
+    .panel-title { font-size: 0.75rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .panel-body { padding: 16px; }
 
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1.25fr;
-      gap: 24px;
-    }
+    /* INDUSTRY SELECTOR */
+    .industry-search { position: relative; margin-bottom: 10px; }
+    .industry-search input { width: 100%; padding: 9px 11px 9px 32px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.85rem; }
+    .industry-search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(2,132,199,0.12); }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text-xs); }
+    .industry-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 230px; overflow-y: auto; padding-right: 2px; }
+    .industry-grid::-webkit-scrollbar { width: 4px; } .industry-grid::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+    .ind-card { border: 1.5px solid var(--border); border-radius: 7px; padding: 8px 6px; cursor: pointer; text-align: center; background: var(--surface); transition: all 0.15s; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .ind-card:hover { border-color: var(--primary); background: var(--primary-light); }
+    .ind-card.active { border-color: var(--primary); background: var(--primary-light); box-shadow: 0 0 0 1px var(--primary); }
+    .ind-emoji { font-size: 18px; }
+    .ind-name { font-size: 0.6rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.2; }
 
-    @media (max-width: 980px) {
-      .grid { grid-template-columns: 1fr; }
-    }
+    /* FORM */
+    .field { margin-bottom: 13px; }
+    .field-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    label { font-size: 0.72rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; }
+    .field-hint { font-size: 0.65rem; color: var(--text-xs); }
+    input[type="text"], input[type="password"], textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.85rem; font-family: var(--font); color: var(--text); background: var(--surface); transition: border-color 0.15s, box-shadow 0.15s; }
+    textarea { resize: vertical; min-height: 110px; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(2,132,199,0.12); }
+    .char-counter { font-size: 0.65rem; color: var(--text-xs); text-align: right; margin-top: 3px; }
 
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
+    /* ENGINE CONFIG */
+    .engine-tier { border: 1px solid var(--border); border-radius: 7px; padding: 11px 13px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; transition: all 0.15s; }
+    .engine-tier:hover { border-color: var(--border-strong); }
+    .engine-tier.selected { border-color: var(--primary); background: var(--primary-light); }
+    .tier-radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border-strong); flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; }
+    .engine-tier.selected .tier-radio { border-color: var(--primary); background: var(--primary); }
+    .engine-tier.selected .tier-radio::after { content:''; width:6px; height:6px; background:white; border-radius:50%; }
+    .tier-name { font-size: 0.78rem; font-weight: 700; color: var(--text); }
+    .tier-desc { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+    .tier-status { font-size: 0.63rem; font-weight: 600; padding: 1px 7px; border-radius: 10px; margin-left: auto; flex-shrink: 0; }
+    .status-available { background: var(--success-light); color: var(--success); }
+    .status-checking { background: var(--warning-light); color: var(--warning); }
+    .status-unavailable { background: #f1f5f9; color: var(--text-muted); }
 
-    .card-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    /* API KEY INPUT */
+    .api-key-section { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; margin-top: 8px; display: none; }
+    .api-key-section.visible { display: block; }
+    .api-provider-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .api-tab { padding: 4px 10px; border-radius: 5px; font-size: 0.7rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: var(--text-muted); }
+    .api-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .key-input-wrap { position: relative; }
+    .key-input-wrap input { padding-right: 70px; font-family: var(--mono); font-size: 0.78rem; }
+    .key-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.65rem; color: var(--primary); cursor: pointer; font-weight: 600; }
 
-    label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: var(--text);
-      text-transform: uppercase;
-      letter-spacing: 0.025em;
-    }
+    /* RUN BUTTON */
+    .run-btn { width: 100%; padding: 12px; background: linear-gradient(135deg, #0284c7, #0369a1); color: white; border: none; border-radius: 7px; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font); }
+    .run-btn:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: var(--shadow); }
+    .run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .run-btn .spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    .run-btn.loading .spinner { display: block; }
+    .run-btn.loading .btn-label { opacity: 0.7; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    input[type="text"], textarea, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.875rem;
-      font-family: inherit;
-      margin-bottom: 14px;
-      transition: border-color 0.15s;
-    }
+    /* OUTPUT PANEL TABS */
+    .tab-row { display: flex; border-bottom: 1px solid var(--border); background: var(--surface-2); overflow-x: auto; }
+    .tab { padding: 10px 15px; font-size: 0.75rem; font-weight: 600; cursor: pointer; color: var(--text-muted); border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--surface); }
+    .tab-content { display: none; padding: 16px; }
+    .tab-content.active { display: block; }
 
-    input[type="text"]:focus, textarea:focus, select:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
+    /* STAT CHIPS */
+    .stats-row { display: flex; gap: 8px; }
+    .stat-chip { flex: 1; min-width: 70px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; padding: 9px 10px; text-align: center; }
+    .stat-value { font-size: 1.3rem; font-weight: 800; color: var(--primary); display: block; line-height: 1; letter-spacing: -0.02em; }
+    .stat-label { font-size: 0.6rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; margin-top: 2px; display: block; }
 
-    /* Primary E-Learning Author Toolbar */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
+    /* LOG */
+    .analysis-log { background: #0f172a; border-radius: 7px; padding: 13px; font-family: var(--mono); font-size: 0.72rem; line-height: 1.9; color: #94a3b8; margin-top: 12px; max-height: 180px; overflow-y: auto; }
+    .log-line { display: block; }
+    .log-ok { color: #4ade80; }
+    .log-prune { color: #f87171; }
+    .log-delta { color: #38bdf8; }
+    .log-warn { color: #fbbf24; }
+    .log-ts { color: #475569; margin-right: 6px; user-select: none; }
 
-    button {
-      padding: 10px 18px;
-      border-radius: 6px;
-      font-size: 0.875rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
+    /* PRUNED CHIPS */
+    .pruned-label { font-size: 0.65rem; font-weight: 700; color: #991b1b; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .pruned-list { display: flex; flex-wrap: wrap; gap: 5px; min-height: 36px; padding: 8px; background: #fff5f5; border: 1px dashed #fca5a5; border-radius: 6px; }
+    .pruned-tag { display: inline-flex; align-items: center; gap: 4px; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; padding: 3px 9px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; }
 
-    .btn-slate { background: var(--action-slate); color: #fff; }
-    .btn-slate:hover { background: var(--action-slate-hover); }
+    /* DILEMMA */
+    .dilemma-box { border-left: 4px solid var(--primary); background: var(--primary-light); padding: 13px 15px; border-radius: 0 7px 7px 0; margin-bottom: 13px; font-size: 0.875rem; color: #0c4a6e; line-height: 1.6; }
+    .option-btn { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border-strong); padding: 11px 13px; border-radius: 7px; margin: 7px 0; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; color: var(--text); font-family: var(--font); line-height: 1.4; }
+    .option-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+    .option-letter { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-strong); font-size: 0.65rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .feedback-box { display: none; padding: 12px 14px; border-radius: 7px; font-size: 0.85rem; line-height: 1.5; margin-top: 10px; }
 
-    .btn-teal { background: var(--action-teal); color: #fff; }
-    .btn-teal:hover { background: var(--action-teal-hover); }
+    /* DIFF TABLE */
+    .diff-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .diff-table th { padding: 9px 12px; text-align: left; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 2px solid var(--border); }
+    .diff-table th:first-child { background: #fff1f2; color: #991b1b; }
+    .diff-table th:last-child { background: #f0fdf4; color: #166534; }
+    .diff-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+    .diff-table td:first-child { background: #fffbfb; color: #7f1d1d; }
+    .diff-table td:last-child { background: #f7fef9; }
+    .diff-table td:last-child strong { color: #15803d; }
 
-    .btn-outline {
-      background: #fff;
-      color: var(--action-slate);
-      border: 1px solid var(--border);
-    }
-    .btn-outline:hover { background: #f8fafc; border-color: var(--action-slate); }
+    /* MODULE PREVIEW */
+    .preview-chrome { background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+    .preview-topbar { background: #e2e8f0; padding: 7px 12px; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .preview-url { flex:1; background:white; border-radius:4px; padding:2px 8px; font-size:0.65rem; font-family:var(--mono); color:var(--text-muted); }
+    .preview-body { padding: 16px; }
 
-    .pruned-badge {
-      display: inline-flex;
-      align-items: center;
-      background: #fef2f2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
-      padding: 4px 10px;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      text-decoration: line-through;
-      margin: 3px;
-    }
+    /* EXPORT */
+    .export-bar { border-top: 1px solid var(--border); padding: 14px 16px; background: var(--surface-2); }
+    .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .export-btn { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; font-family: var(--font); }
+    .export-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .export-label { display: block; }
+    .export-sub { font-size: 0.63rem; font-weight: 500; opacity: 0.8; display: block; }
+    .btn-teal { background: #0f766e; color: white; } .btn-teal:hover { background: #0d6460; } .btn-teal .export-icon { background: rgba(255,255,255,0.2); }
+    .btn-primary { background: var(--primary); color: white; } .btn-primary:hover { background: var(--primary-dark); } .btn-primary .export-icon { background: rgba(255,255,255,0.2); }
+    .btn-outline { background: white; color: var(--text); border: 1px solid var(--border-strong); } .btn-outline:hover { background: var(--surface-2); } .btn-outline .export-icon { background: var(--surface-2); }
+    .btn-purple { background: var(--purple); color: white; } .btn-purple:hover { background: #6d28d9; } .btn-purple .export-icon { background: rgba(255,255,255,0.2); }
 
-    .diff-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 14px 0;
-      font-size: 0.85rem;
-    }
+    /* SETTINGS ROWS */
+    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+    .settings-row:last-child { border-bottom: none; }
+    .setting-label { font-weight: 600; }
+    .setting-desc { font-size: 0.68rem; color: var(--text-muted); margin-top: 1px; }
+    .toggle { width: 38px; height: 21px; background: var(--border-strong); border-radius: 11px; position: relative; cursor: pointer; flex-shrink: 0; border: none; outline: none; transition: background 0.2s; }
+    .toggle::after { content:''; width:17px; height:17px; background:white; border-radius:50%; position:absolute; top:2px; left:2px; transition:left 0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+    .toggle.on { background: var(--primary); }
+    .toggle.on::after { left:19px; }
 
-    .diff-table th, .diff-table td {
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      text-align: left;
-    }
+    /* CALLOUT */
+    .callout { padding: 10px 12px; border-radius: 6px; font-size: 0.78rem; display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; line-height: 1.5; }
+    .callout-info { background: var(--primary-light); color: #0c4a6e; border-left: 3px solid var(--primary); }
+    .callout-warn { background: var(--warning-light); color: #78350f; border-left: 3px solid var(--warning); }
+    .callout-success { background: var(--success-light); color: #14532d; border-left: 3px solid var(--success); }
+    .callout-icon { flex-shrink: 0; }
 
-    .diff-table th { background: #f8fafc; font-weight: 700; color: #334155; }
-    .legacy-row { background: #fff1f2; }
-    .modern-row { background: #f0fdf4; }
+    /* EMPTY STATE */
+    .empty-state { text-align: center; padding: 36px 20px; color: var(--text-muted); }
+    .empty-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.5; }
+    .empty-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 4px; }
+    .empty-desc { font-size: 0.78rem; }
 
-    .scenario-box {
-      border-left: 4px solid var(--primary);
-      background: #f0f9ff;
-      padding: 14px 16px;
-      border-radius: 0 6px 6px 0;
-      margin: 12px 0;
-      font-size: 0.9rem;
-    }
+    /* TOAST */
+    .toast { position: fixed; bottom: 24px; right: 24px; display: flex; align-items: center; gap: 10px; background: #0f172a; color: white; padding: 12px 16px; border-radius: 8px; font-size: 0.82rem; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.2); opacity: 0; pointer-events: none; transform: translateY(8px); transition: all 0.2s cubic-bezier(0.16,1,0.3,1); z-index: 999; max-width: 340px; }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
-    .option-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: #fff;
-      border: 1px solid var(--border);
-      padding: 10px 14px;
-      border-radius: 6px;
-      margin: 8px 0;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
+    /* EDITABLE FIELDS IN OUTPUT */
+    .editable { border: 1px dashed transparent; border-radius: 4px; padding: 2px 4px; cursor: text; min-width: 60px; display: inline-block; transition: border-color 0.15s; }
+    .editable:hover { border-color: var(--primary); background: var(--primary-light); }
+    .editable:focus { outline: none; border-color: var(--primary); background: var(--primary-light); }
+    .edit-hint { font-size: 0.63rem; color: var(--text-xs); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
 
-    .option-btn:hover { background: #f8fafc; border-color: var(--primary); }
-    .feedback-box {
-      display: none;
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      line-height: 1.4;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: #0f172a;
-      color: #fff;
-      padding: 12px 20px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 100;
-    }
-    .toast.show { opacity: 1; }
+    /* SCORM META */
+    .scorm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .divider { height:1px; background:var(--border); margin:12px 0; }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <header>
-    <div class="header-tag">Pedagogical Framework: Sweller's Expertise Reversal Effect</div>
-    <h1>Delta-ID Studio</h1>
-    <p class="lead">Prunes baseline curriculum bloat to generate high-impact 3-minute micro-interventions and SCORM 1.2 packages.</p>
-  </header>
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="nav-logo">Δ</div>
+    <div>
+      <div class="nav-title">Delta-ID Studio</div>
+      <div class="nav-sub">Cognitive Pruning Engine · Sweller's Expertise Reversal Effect</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <span class="badge badge-sky">SCORM 1.2</span>
+    <span class="badge badge-purple">Rise 360</span>
+    <span class="badge badge-green" id="engineBadge">Heuristic</span>
+  </div>
+</nav>
 
-  <div class="grid">
-    <!-- INPUT COLUMN -->
-    <div class="card">
-      <div class="card-title">
-        <span>1. Define Baseline & Target</span>
-        <select id="presetSelect" style="width: auto; margin-bottom: 0; padding: 4px 8px; font-size: 0.75rem;">
-          <option value="sepsis">Preset: Sepsis Protocol (Healthcare)</option>
-          <option value="security">Preset: Phishing Incident SOP (Cyber)</option>
-          <option value="sales">Preset: Value-Based Negotiation (Sales)</option>
-        </select>
+<!-- ENGINE STATUS BAR -->
+<div class="engine-bar">
+  <span><span class="engine-dot" id="dotChromeAI"></span>Chrome AI</span>
+  <span><span class="engine-dot" id="dotAPIKey"></span>API Key</span>
+  <span><span class="engine-dot active" id="dotHeuristic"></span>Heuristic Engine</span>
+  <span style="margin-left:auto;color:#475569;">LLM-agnostic · Zero server · Fully offline</span>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT COLUMN -->
+  <div>
+
+    <!-- INDUSTRY SELECTOR -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🏢 Select Industry Domain</div>
+        <span class="badge badge-sky" id="selectedIndustryLabel">None</span>
       </div>
-
-      <label for="audienceInput">Audience Baseline (Documented Competence)</label>
-      <input type="text" id="audienceInput" value="ICU Registered Nurses with 3+ years experience. Fully understand vitals, sepsis symptoms, blood cultures, and 30mL/kg saline resuscitation.">
-
-      <label for="topicInput">Module Title</label>
-      <input type="text" id="topicInput" value="Updated 2026 ICU Sepsis Fluid Resuscitation Guidelines">
-
-      <label for="sourceInput">Raw SOP / Policy / Updated Standard</label>
-      <textarea id="sourceInput" rows="12">Effective Q1 2026: Sepsis remains a critical systemic inflammatory response. All clinical staff must maintain hand hygiene and check vitals. In adult patients with septic shock and renal risk (eGFR < 60), fluid resuscitation with 0.9% Normal Saline must be replaced immediately with Balanced Crystalloids (Lactated Ringer's or Plasma-Lyte). Crucially, the target infusion window is shortened from 180 minutes to 60 minutes from MAP < 65 to reduce hyperchloremic acidosis and acute renal injury.</textarea>
-
-      <button class="btn-slate" id="pruneBtn" style="width: 100%;">Prune & Rebuild Delta</button>
+      <div class="panel-body">
+        <div class="industry-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="industrySearch" placeholder="Search industry...">
+        </div>
+        <div class="industry-grid" id="industryGrid"></div>
+      </div>
     </div>
 
-    <!-- PREVIEW & EXPORT COLUMN -->
-    <div class="card">
-      <div class="card-title">
-        <span>2. Live Preview & Packaging</span>
-        <span style="font-size: 0.75rem; color: #166534; background: #dcfce7; padding: 3px 8px; border-radius: 4px; font-weight: 700;">Zero Dependencies</span>
+    <!-- AUTHORING INPUTS -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">✏️ Authoring Inputs</div>
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <div class="field-label">
+            <label for="topicInput">Module Title</label>
+            <span class="field-hint">Shown in LMS & SCORM manifest</span>
+          </div>
+          <input type="text" id="topicInput" placeholder="e.g. 2026 Sepsis Protocol Update — ICU Fluid Resuscitation">
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <label for="audienceInput">Audience Baseline</label>
+            <span class="field-hint">What they already know</span>
+          </div>
+          <textarea id="audienceInput" rows="3" placeholder="e.g. ICU Nurses with 5+ years experience. Fully competent in sepsis identification, blood culture ordering, and 30mL/kg saline resuscitation."></textarea>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <label for="sourceInput">Updated SOP / Policy Source</label>
+            <span class="field-hint">Paste the full policy update, guideline change, or compliance notice</span>
+          </div>
+          <textarea id="sourceInput" rows="10" placeholder="Paste the full SOP, policy update, clinical guideline, compliance notice, or standard operating procedure here...&#10;&#10;The pruning engine will:&#10;• Strip definitions, history & common sense (extraneous load)&#10;• Extract the exact behavioral delta&#10;• Generate a realistic diagnostic dilemma&#10;• Build the Then vs. Now comparison table"></textarea>
+          <div class="char-counter" id="charCount">0 characters · Recommended: 150–1200</div>
+        </div>
+        <button class="run-btn" id="pruneBtn">
+          <div class="spinner"></div>
+          <span class="btn-label">⚡ Prune &amp; Generate Delta Module</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PRUNING ENGINE SETTINGS -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🤖 Pruning Engine</div>
+        <span class="badge badge-orange" id="activeTierLabel">Auto-select</span>
+      </div>
+      <div class="panel-body">
+        <div class="callout callout-info" style="margin-bottom:12px;">
+          <span class="callout-icon">💡</span>
+          <span>Engine auto-selects best available tier. Higher tiers generate more realistic dilemmas and precise delta extraction.</span>
+        </div>
+
+        <!-- Tier 1: Chrome AI -->
+        <div class="engine-tier" id="tier-chrome" onclick="selectTier('chrome')">
+          <div class="tier-radio"></div>
+          <div style="flex:1;">
+            <div class="tier-name">Tier 1 · Chrome AI (Gemini Nano)</div>
+            <div class="tier-desc">Uses Chrome's built-in LLM. Zero API key, fully offline. Requires Chrome 127+ with Prompt API flag enabled.</div>
+          </div>
+          <span class="tier-status status-checking" id="chromeStatus">Checking...</span>
+        </div>
+
+        <!-- Tier 2: API Key -->
+        <div class="engine-tier" id="tier-api" onclick="selectTier('api')">
+          <div class="tier-radio"></div>
+          <div style="flex:1;">
+            <div class="tier-name">Tier 2 · Your API Key</div>
+            <div class="tier-desc">Gemini Flash or OpenAI GPT-4o-mini. Full quality output. Key stored in browser only.</div>
+          </div>
+          <span class="tier-status status-unavailable" id="apiStatus">Not configured</span>
+        </div>
+
+        <!-- API Key Input -->
+        <div class="api-key-section" id="apiKeySection">
+          <div class="api-provider-tabs">
+            <div class="api-tab active" data-provider="gemini" onclick="selectProvider(this,'gemini')">Gemini Flash</div>
+            <div class="api-tab" data-provider="openai" onclick="selectProvider(this,'openai')">OpenAI</div>
+            <div class="api-tab" data-provider="claude" onclick="selectProvider(this,'claude')">Claude</div>
+          </div>
+          <div id="providerModelNote" style="font-size:0.65rem;color:var(--text-xs);margin-bottom:7px;padding:4px 7px;background:#f8fafc;border-radius:4px;border:1px solid var(--border);">
+            Gemini 1.5 Flash — auto latest model
+          </div>
+          <div class="key-input-wrap">
+            <input type="password" id="apiKeyInput" placeholder="Paste your API key here...">
+            <span class="key-toggle" onclick="toggleKeyVis()">Show</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button onclick="saveApiKey()" style="flex:1;padding:6px;background:var(--primary);color:white;border:none;border-radius:5px;font-size:0.75rem;font-weight:600;cursor:pointer;">Save Key</button>
+            <button onclick="clearApiKey()" style="padding:6px 10px;background:white;color:var(--danger);border:1px solid #fca5a5;border-radius:5px;font-size:0.75rem;font-weight:600;cursor:pointer;">Clear</button>
+          </div>
+          <div style="font-size:0.65rem;color:var(--text-xs);margin-top:6px;">Key saved to localStorage only. Never sent to any server. Model auto-selected to latest.</div>
+        </div>
+
+        <!-- Tier 3: Heuristic -->
+        <div class="engine-tier selected" id="tier-heuristic" onclick="selectTier('heuristic')">
+          <div class="tier-radio"></div>
+          <div style="flex:1;">
+            <div class="tier-name">Tier 3 · Heuristic Engine</div>
+            <div class="tier-desc">Pure JS. Sentence scoring, keyword extraction, pattern matching. 100% offline always. No LLM required.</div>
+          </div>
+          <span class="tier-status status-available" id="heuristicStatus">Always available</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PACKAGE SETTINGS -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⚙️ Package Settings</div>
+      </div>
+      <div class="panel-body" style="padding-top:8px;">
+        <div class="scorm-grid" style="margin-bottom:12px;">
+          <div class="field" style="margin-bottom:0;">
+            <div class="field-label"><label>SCO Identifier</label></div>
+            <input type="text" id="scoId" placeholder="auto-generated" style="font-family:var(--mono);font-size:0.76rem;">
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <div class="field-label"><label>Completion Trigger</label></div>
+            <select id="completionTrigger">
+              <option value="correct">On Correct Answer</option>
+              <option value="any">On Any Answer</option>
+              <option value="viewed">On View (Passive)</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div><div class="setting-label">Track Time Spent</div><div class="setting-desc">Report cmi.core.session_time</div></div>
+          <button class="toggle on" id="toggleTime" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div class="settings-row">
+          <div><div class="setting-label">Include Delta Card in Export</div><div class="setting-desc">Show Then vs. Now table in module</div></div>
+          <button class="toggle on" id="toggleDiffCard" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div class="settings-row">
+          <div><div class="setting-label">Rise 360 Responsive Wrapper</div><div class="setting-desc">Auto-size embed for Articulate Rise</div></div>
+          <button class="toggle on" id="toggleResponsive" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div class="settings-row" style="border-bottom:none;flex-direction:column;align-items:flex-start;gap:6px;">
+          <div><div class="setting-label">Hosted CDN URL</div><div class="setting-desc">Base URL for Rise 360 &lt;iframe&gt; embed</div></div>
+          <input type="text" id="cdnUrl" placeholder="https://your-cdn.github.io/modules/" style="font-size:0.76rem;font-family:var(--mono);">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN: OUTPUT -->
+  <div>
+    <div class="panel" style="margin-bottom:0;height:auto;">
+
+      <!-- HEADER + STATS -->
+      <div class="panel-header" style="display:block;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="panel-title">▶ Module Output</div>
+          <span class="badge badge-green" id="statusBadge">Ready</span>
+        </div>
+        <div class="stats-row">
+          <div class="stat-chip"><span class="stat-value" id="statPruned">—</span><span class="stat-label">Pruned</span></div>
+          <div class="stat-chip"><span class="stat-value" id="statDeltas">—</span><span class="stat-label">Deltas</span></div>
+          <div class="stat-chip"><span class="stat-value" id="statMinutes">—</span><span class="stat-label">Est. Mins</span></div>
+          <div class="stat-chip"><span class="stat-value" id="statEngine">—</span><span class="stat-label">Engine</span></div>
+        </div>
       </div>
 
-      <!-- PRUNED LIST -->
-      <div style="margin-bottom: 14px;">
-        <span style="font-size: 0.75rem; font-weight: 700; color: #991b1b; text-transform: uppercase;">Pruned Baseline Fluff (Withheld from Learner)</span>
-        <div id="prunedChips" style="margin-top: 6px;"></div>
+      <!-- TABS -->
+      <div class="tab-row">
+        <div class="tab active" data-tab="log">🔪 Pruning Log</div>
+        <div class="tab" data-tab="dilemma">🎯 Dilemma</div>
+        <div class="tab" data-tab="delta">📋 Delta Card</div>
+        <div class="tab" data-tab="preview">👁 Preview</div>
+        <div class="tab" data-tab="settings-out">🛠 Edit Output</div>
       </div>
 
-      <!-- DILEMMA -->
-      <div style="margin-top: 16px;">
-        <span style="font-size: 0.75rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">30-Second Diagnostic Dilemma</span>
-        <div class="scenario-box" id="scenarioPrompt"></div>
-        <div id="scenarioOptions"></div>
-        <div id="scenarioFeedback" class="feedback-box"></div>
+      <!-- TAB: LOG -->
+      <div class="tab-content active" id="tab-log">
+        <div class="callout callout-info">
+          <span class="callout-icon">ℹ️</span>
+          <span>Concepts flagged below are withheld from the learner view. Only the behavioral delta reaches working memory.</span>
+        </div>
+        <div class="pruned-label">🗑 Pruned — Extraneous Load (Withheld from Learner)</div>
+        <div class="pruned-list" id="prunedChips">
+          <span style="color:var(--text-xs);font-size:0.72rem;align-self:center;">Pruned concepts appear here after generation...</span>
+        </div>
+        <div class="analysis-log" id="analysisLog">
+          <span class="log-line"><span class="log-ts">[init]</span><span class="log-ok">▶ Delta-ID Studio ready. Paste SOP and run pruning.</span></span>
+        </div>
       </div>
 
-      <!-- DIFF TABLE -->
-      <div style="margin-top: 18px;">
-        <span style="font-size: 0.75rem; font-weight: 700; color: #166534; text-transform: uppercase;">The Delta Card (Then vs. Now)</span>
-        <table class="diff-table">
-          <thead>
-            <tr>
-              <th style="width: 50%;">Legacy Practice (Retired)</th>
-              <th style="width: 50%;">2026 Protocol Delta (Active)</th>
-            </tr>
-          </thead>
-          <tbody id="diffTableBody"></tbody>
-        </table>
+      <!-- TAB: DILEMMA -->
+      <div class="tab-content" id="tab-dilemma">
+        <div id="dilemmaContent">
+          <div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-title">No Dilemma Generated</div><div class="empty-desc">Run pruning to generate the 30-second diagnostic scenario</div></div>
+        </div>
       </div>
 
-      <!-- E-LEARNING TOOLBAR (Matches ActionMap Spec) -->
-      <div class="toolbar">
-        <button class="btn-slate" id="btnPreview">Render Live Preview</button>
-        <button class="btn-teal" id="btnDownloadHtml">Download Standalone HTML</button>
-        <button class="btn-slate" id="btnDownloadScorm">Download SCORM 1.2 (.zip)</button>
-        <button class="btn-outline" id="btnCopyRise">Copy Rise 360 Embed Code</button>
-        <button class="btn-outline" id="btnClear">Clear</button>
+      <!-- TAB: DELTA CARD -->
+      <div class="tab-content" id="tab-delta">
+        <div id="deltaContent">
+          <div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No Delta Card Generated</div><div class="empty-desc">Run pruning to generate the Then vs. Now comparison</div></div>
+        </div>
+      </div>
+
+      <!-- TAB: PREVIEW -->
+      <div class="tab-content" id="tab-preview">
+        <div class="preview-chrome">
+          <div class="preview-topbar">
+            <div class="dot" style="background:#f87171;"></div>
+            <div class="dot" style="background:#fbbf24;"></div>
+            <div class="dot" style="background:#4ade80;"></div>
+            <div class="preview-url" id="previewUrl">delta-module.html · learner view</div>
+          </div>
+          <div class="preview-body" id="previewBody">
+            <div class="empty-state"><div class="empty-icon">👁</div><div class="empty-title">Learner Preview</div><div class="empty-desc">Generate a module to see the exact learner-facing experience</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: EDIT OUTPUT -->
+      <div class="tab-content" id="tab-settings-out">
+        <div class="callout callout-warn" id="editCallout">
+          <span class="callout-icon">✏️</span>
+          <span>Generate a module first, then come back here to fine-tune the dilemma scenario, answer options, and delta rows before exporting.</span>
+        </div>
+        <div id="editPanel" style="display:none;">
+          <div class="field">
+            <div class="field-label"><label>Dilemma Scenario</label><span class="field-hint">The 30-second operational challenge</span></div>
+            <textarea id="editDilemma" rows="4"></textarea>
+          </div>
+          <div class="field">
+            <div class="field-label"><label>Rationale / Evidence Note</label></div>
+            <textarea id="editRationale" rows="2"></textarea>
+          </div>
+          <div id="editOptions"></div>
+          <button onclick="applyEdits()" style="padding:9px 16px;background:var(--success);color:white;border:none;border-radius:6px;font-size:0.82rem;font-weight:700;cursor:pointer;margin-top:4px;">✓ Apply Edits & Refresh Preview</button>
+        </div>
+      </div>
+
+      <!-- EXPORT BAR -->
+      <div class="export-bar">
+        <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);">Export & Delivery</div>
+        <div class="export-grid">
+          <button class="export-btn btn-teal" id="btnDownloadScorm">
+            <div class="export-icon">📦</div>
+            <div><span class="export-label">SCORM 1.2 Package</span><span class="export-sub">ZIP + imsmanifest.xml</span></div>
+          </button>
+          <button class="export-btn btn-primary" id="btnDownloadHtml">
+            <div class="export-icon">📄</div>
+            <div><span class="export-label">Standalone HTML</span><span class="export-sub">Zero-dependency file</span></div>
+          </button>
+          <button class="export-btn btn-outline" id="btnCopyRise">
+            <div class="export-icon">📐</div>
+            <div><span class="export-label">Rise 360 Embed</span><span class="export-sub">Copy &lt;iframe&gt; code</span></div>
+          </button>
+          <button class="export-btn btn-purple" id="btnCopyManifest">
+            <div class="export-icon">🗂</div>
+            <div><span class="export-label">imsmanifest.xml</span><span class="export-sub">Copy SCORM manifest</span></div>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<div id="toast" class="toast">Embed code copied to clipboard!</div>
+<div id="toast" class="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
 
 <script>
-  const presets = {
-    sepsis: {
-      topic: "Updated 2026 ICU Sepsis Fluid Resuscitation Guidelines",
-      audience: "ICU Registered Nurses with 3+ years experience. Fully understand vitals, sepsis symptoms, blood cultures, and 30mL/kg saline resuscitation.",
-      source: "Effective Q1 2026: Sepsis remains a critical systemic inflammatory response. All clinical staff must maintain hand hygiene and check vitals. In adult patients with septic shock and renal risk (eGFR < 60), fluid resuscitation with 0.9% Normal Saline must be replaced immediately with Balanced Crystalloids (Lactated Ringer's or Plasma-Lyte). Crucially, the target infusion window is shortened from 180 minutes to 60 minutes from MAP < 65 to reduce hyperchloremic acidosis and acute renal injury.",
-      pruned: ["What is Sepsis?", "Hand Hygiene & PPE", "Vital Signs Overview", "Blood Culture Order Sets"],
-      dilemma: "A 64-year-old post-op patient with known eGFR of 48 mL/min spikes a 39.1°C fever and MAP plunges to 56 mmHg. Blood cultures are drawn. Order set prompt opens. What fluid and time target do you initiate?",
-      options: [
-        { text: "0.9% Normal Saline 30mL/kg infused over 3 hours", correct: false, note: "Legacy standard. Causes acute hyperchloremic acidosis in renal-risk patients." },
-        { text: "Balanced Crystalloid (Lactated Ringer's) complete within 60 minutes", correct: true, note: "Correct 2026 Protocol Delta. Avoids kidney injury and fulfills the accelerated 1-hour window." },
-        { text: "Withhold fluid bolus until central line is placed", correct: false, note: "Incorrect. Delays critical resuscitation past the 1-hour safe margin." }
-      ],
-      diff: [
-        { legacy: "0.9% Normal Saline standard across all shock admissions", modern: "Balanced Crystalloids (Lactated Ringer's / Plasma-Lyte) for renal risk (eGFR < 60)" },
-        { legacy: "Infusion completion window target of 180 minutes (3 hrs)", modern: "Accelerated completion target within 60 minutes of MAP < 65" }
-      ]
-    },
-    security: {
-      topic: "SOP-SEC-04: Automated Phishing & Session Hijacking Response",
-      audience: "Level 2/3 IT Helpdesk Engineers with active Active Directory and Okta administrative privileges.",
-      source: "Mandatory Security SOP Update: Traditional user password resets are obsolete against Adversary-in-the-Middle (AitM) attacks. When a stolen session token is verified, Tier 2 engineers must immediately trigger the Okta Revoke Sessions API and isolate the host device via EDR within 5 minutes.",
-      pruned: ["What is Phishing?", "Importance of Strong Passwords", "Basic Ticket Routing"],
-      dilemma: "A finance manager calls: 'I entered my 2FA code into an email prompt, and my Outlook web page refreshed weirdly.' Identity logs show an IP in another country accessing their session via existing token.",
-      options: [
-        { text: "Send a password reset link and instruct user to change credentials", correct: false, note: "Obsolete. Password resets do not invalidate stolen AitM session cookies." },
-        { text: "Execute Okta API token revocation and isolate host device in EDR", correct: true, note: "Modern Delta. Terminates active session hijack instantly." },
-        { text: "Log an IT security ticket and wait for Tier 3 triage", correct: false, note: "Too slow. Violates the mandatory 5-minute quarantine SOP." }
-      ],
-      diff: [
-        { legacy: "Trigger standard user password reset & security reminder email", modern: "Immediate API revocation of active session tokens (Okta/Entra)" },
-        { legacy: "Wait for Tier 3 manual verification before isolating device", modern: "Immediate 5-minute automated EDR network quarantine by Tier 2" }
-      ]
-    },
-    sales: {
-      topic: "Enterprise Value Negotiation & Discount Escalation",
-      audience: "Senior Account Executives with 4+ years closing enterprise SaaS deals.",
-      source: "Policy Update: Effective immediately, end-of-quarter 20% concession requests without scope clawbacks are permanently banned. AEs can no longer offer discounting to accelerate close date. Any rate concession must be matched by a contractual give-get: either multi-year commitment or reduced SLA tiers.",
-      pruned: ["What is Active Listening?", "Sales Funnel 101", "How to Log Calls in CRM"],
-      dilemma: "On the final day of Q3, a procurement director says: 'Give us a 15% discount right now and we sign before 5 PM. Otherwise, we delay to Q4.'",
-      options: [
-        { text: "Grant the 15% discount to hit quarterly quota", correct: false, note: "Violates non-dilutive pricing guidelines." },
-        { text: "Offer the 15% discount conditioned on switching to a 3-year term with standard SLA", correct: true, note: "Correct Delta. Strict adherence to non-negotiable give-get policy." },
-        { text: "Refuse completely and offer zero flexibility", correct: false, note: "Misses contract expansion opportunity." }
-      ],
-      diff: [
-        { legacy: "Discretionary 15-20% discounts permitted to accelerate close dates", modern: "Zero unilateral discounts: all concessions require multi-year or SLA clawbacks" },
-        { legacy: "Verbal procurement agreement accepted before contract", modern: "Fully redlined contract required before quarter-end recognition" }
-      ]
-    }
+/* ═══════════════════════════════════════════════════
+   INDUSTRY CATALOGUE — 36 domains
+═══════════════════════════════════════════════════ */
+const INDUSTRIES = [
+  { key:"healthcare",   emoji:"🏥", name:"Healthcare",    sub:"Clinical / Nursing" },
+  { key:"cybersec",     emoji:"🔐", name:"Cybersecurity", sub:"IT / SecOps" },
+  { key:"sales",        emoji:"💼", name:"Sales",         sub:"Enterprise B2B" },
+  { key:"finance",      emoji:"🏦", name:"Finance",       sub:"Banking / FinTech" },
+  { key:"legal",        emoji:"⚖️",  name:"Legal",         sub:"Compliance / GRC" },
+  { key:"hr",           emoji:"👥", name:"HR / L&D",      sub:"People Ops" },
+  { key:"manufacturing",emoji:"🏭", name:"Manufacturing", sub:"Ops / Quality" },
+  { key:"logistics",    emoji:"🚚", name:"Logistics",     sub:"Supply Chain" },
+  { key:"retail",       emoji:"🛒", name:"Retail",        sub:"Ops / CX" },
+  { key:"pharma",       emoji:"💊", name:"Pharma",        sub:"Reg Affairs" },
+  { key:"construction", emoji:"🏗", name:"Construction",  sub:"Safety / QA" },
+  { key:"aviation",     emoji:"✈️",  name:"Aviation",      sub:"Safety / MRO" },
+  { key:"education",    emoji:"🎓", name:"Education",     sub:"K-12 / Higher Ed" },
+  { key:"software",     emoji:"💻", name:"Software Eng",  sub:"Dev / DevOps" },
+  { key:"marketing",    emoji:"📣", name:"Marketing",     sub:"Digital / Growth" },
+  { key:"ops",          emoji:"⚙️",  name:"Operations",    sub:"Process / Six Sigma" },
+  { key:"data",         emoji:"📊", name:"Data & Analytics",sub:"BI / ML Ops" },
+  { key:"govtech",      emoji:"🏛", name:"Gov / Public",  sub:"Policy / Civic" },
+  { key:"nonprofit",    emoji:"🤝", name:"Nonprofit",     sub:"Social Impact" },
+  { key:"realestate",   emoji:"🏘", name:"Real Estate",   sub:"Property Mgmt" },
+  { key:"media",        emoji:"📺", name:"Media",         sub:"Broadcast / OTT" },
+  { key:"hospitality",  emoji:"🏨", name:"Hospitality",   sub:"Hotel / F&B" },
+  { key:"energy",       emoji:"⚡", name:"Energy",        sub:"Utilities / Renewables" },
+  { key:"telecom",      emoji:"📡", name:"Telecom",       sub:"Network / OSS" },
+  { key:"insurance",    emoji:"🛡", name:"Insurance",     sub:"Underwriting / Claims" },
+  { key:"agriculture",  emoji:"🌾", name:"Agriculture",   sub:"AgriTech / Farm Ops" },
+  { key:"automotive",   emoji:"🚗", name:"Automotive",    sub:"Mfg / Dealerships" },
+  { key:"aerospace",    emoji:"🚀", name:"Aerospace",     sub:"R&D / Safety" },
+  { key:"mining",       emoji:"⛏", name:"Mining",        sub:"Safety / Extraction" },
+  { key:"maritime",     emoji:"🚢", name:"Maritime",      sub:"Port Ops / Safety" },
+  { key:"biotech",      emoji:"🧬", name:"Biotech",       sub:"Lab / Research" },
+  { key:"ecommerce",    emoji:"🛍", name:"E-commerce",   sub:"Fulfilment / CX" },
+  { key:"consulting",   emoji:"🧠", name:"Consulting",   sub:"Strategy / PMO" },
+  { key:"publichealth", emoji:"🌍", name:"Public Health", sub:"Epidemiology / WHO" },
+  { key:"foodsafety",   emoji:"🍽", name:"Food Safety",  sub:"HACCP / QA" },
+  { key:"custom",       emoji:"✏️",  name:"Custom",        sub:"Any domain" },
+];
+
+let selectedIndustry = null;
+let activeData = null;
+let generated = false;
+let selectedTier = "heuristic";
+let selectedProvider = "gemini";
+
+/* ── LLM PROVIDER REGISTRY — always latest model ── */
+const PROVIDERS = {
+  gemini: {
+    name: "Gemini 1.5 Flash",
+    model: "gemini-1.5-flash-latest",
+    badge: "Gemini Flash",
+    note: "Gemini 1.5 Flash — auto latest model",
+    endpoint: key => `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${key}`,
+  },
+  openai: {
+    name: "GPT-4o mini",
+    model: "gpt-4o-mini",
+    badge: "GPT-4o mini",
+    note: "GPT-4o mini — auto latest model",
+    endpoint: () => "https://api.openai.com/v1/chat/completions",
+  },
+  claude: {
+    name: "Claude Haiku",
+    model: "claude-haiku-4-5",
+    badge: "Claude Haiku",
+    note: "claude-haiku-4-5 — auto latest model",
+    endpoint: () => "https://api.anthropic.com/v1/messages",
+  },
+};
+
+/* ═══ RENDER INDUSTRY GRID ═══ */
+function renderIndustryGrid(filter = "") {
+  const grid = document.getElementById("industryGrid");
+  const filtered = INDUSTRIES.filter(i =>
+    i.name.toLowerCase().includes(filter.toLowerCase()) ||
+    i.sub.toLowerCase().includes(filter.toLowerCase())
+  );
+  grid.innerHTML = filtered.map(ind => `
+    <div class="ind-card ${selectedIndustry === ind.key ? 'active' : ''}" onclick="selectIndustry('${ind.key}')">
+      <span class="ind-emoji">${ind.emoji}</span>
+      <span class="ind-name">${ind.name}</span>
+    </div>
+  `).join("");
+}
+renderIndustryGrid();
+
+document.getElementById("industrySearch").addEventListener("input", e => {
+  renderIndustryGrid(e.target.value);
+});
+
+function selectIndustry(key) {
+  selectedIndustry = key;
+  const ind = INDUSTRIES.find(i => i.key === key);
+  document.getElementById("selectedIndustryLabel").textContent = ind ? ind.name : "None";
+  renderIndustryGrid(document.getElementById("industrySearch").value);
+
+  // Auto-fill placeholder hints based on industry
+  const hints = getIndustryHints(key);
+  if (!document.getElementById("topicInput").value) {
+    document.getElementById("topicInput").value = hints.topicExample;
+  }
+  if (!document.getElementById("audienceInput").value) {
+    document.getElementById("audienceInput").placeholder = hints.audiencePlaceholder;
+  }
+  if (!document.getElementById("sourceInput").value) {
+    document.getElementById("sourceInput").placeholder = hints.sopPlaceholder;
+  }
+}
+
+function getIndustryHints(key) {
+  const h = {
+    healthcare:    { topicExample: "2026 Updated Sepsis Resuscitation Protocol", audiencePlaceholder: "e.g. ICU Nurses with 5+ years experience, fully competent in sepsis identification and standard fluid resuscitation protocols", sopPlaceholder: "Paste the updated clinical guideline, treatment protocol, or WHO/CDC policy update here..." },
+    cybersec:      { topicExample: "SOP-SEC-04: AitM Session Hijacking Response", audiencePlaceholder: "e.g. Tier 2 IT Security Engineers with active Okta admin rights and 3+ years SOC experience", sopPlaceholder: "Paste the updated security SOP, incident response procedure, or threat intelligence policy here..." },
+    sales:         { topicExample: "Non-Dilutive Discount Policy — Q1 2026", audiencePlaceholder: "e.g. Senior Account Executives with 4+ years closing enterprise SaaS deals, familiar with MEDDIC", sopPlaceholder: "Paste the updated sales policy, pricing rulebook, or compensation plan change here..." },
+    finance:       { topicExample: "Updated AML Transaction Monitoring Thresholds", audiencePlaceholder: "e.g. Relationship Managers with 3+ years retail banking experience, familiar with KYC/AML procedures", sopPlaceholder: "Paste the updated regulatory guidance, compliance bulletin, or policy amendment here..." },
+    legal:         { topicExample: "Updated Data Retention and DSAR Response SOP", audiencePlaceholder: "e.g. Legal Operations Analysts with 2+ years handling GDPR/CCPA requests and contract review", sopPlaceholder: "Paste the updated legal procedure, regulatory mandate, or compliance SOP here..." },
+    manufacturing: { topicExample: "ISO 9001 Updated Non-Conformance Escalation", audiencePlaceholder: "e.g. Quality Control Inspectors with 5+ years on the production floor, certified in ISO 9001", sopPlaceholder: "Paste the updated SOP, quality procedure, or safety standard here..." },
+    logistics:     { topicExample: "Updated Last-Mile Delivery Exception Protocol", audiencePlaceholder: "e.g. Regional Dispatch Supervisors with 3+ years managing fleet operations and delivery exceptions", sopPlaceholder: "Paste the updated logistics SOP, carrier policy, or routing guideline here..." },
+    aviation:      { topicExample: "SMS Hazard Reporting Procedure Update", audiencePlaceholder: "e.g. Licensed Aircraft Maintenance Engineers (AME) with 5+ years line maintenance experience", sopPlaceholder: "Paste the updated airworthiness directive, SMS procedure, or regulatory circular here..." },
+    construction:  { topicExample: "OSHA Updated Fall Protection Anchoring Standard", audiencePlaceholder: "e.g. Site Supervisors with 5+ years managing residential construction sites, OSHA 30-hour certified", sopPlaceholder: "Paste the updated safety standard, OSHA bulletin, or site procedure here..." },
+    software:      { topicExample: "Updated Incident Severity Classification SLA", audiencePlaceholder: "e.g. Senior DevOps Engineers with 3+ years on-call experience managing production incidents", sopPlaceholder: "Paste the updated engineering runbook, incident response SOP, or deployment procedure here..." },
   };
+  return h[key] || { topicExample: `Updated ${key.charAt(0).toUpperCase()+key.slice(1)} Protocol`, audiencePlaceholder: "Describe the target audience's current competencies and experience level...", sopPlaceholder: "Paste the updated SOP, policy, standard, or compliance notice here..." };
+}
 
-  let activeData = presets.sepsis;
+/* ═══ TABS ═══ */
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("tab-" + tab.dataset.tab).classList.add("active");
+  });
+});
 
-  function renderPreview(data) {
-    // 1. Pruned badges
-    const chips = document.getElementById("prunedChips");
-    chips.innerHTML = data.pruned.map(p => `<span class="pruned-badge">✕ ${p}</span>`).join(" ");
+/* ═══ CHAR COUNTER ═══ */
+const sourceInput = document.getElementById("sourceInput");
+sourceInput.addEventListener("input", () => {
+  const len = sourceInput.value.length;
+  const el = document.getElementById("charCount");
+  el.textContent = `${len.toLocaleString()} characters · ${len < 80 ? '⚠ Too short for quality output' : len > 5000 ? 'ℹ Long — engine will focus on key deltas' : '✓ Good length'}`;
+  el.style.color = len < 80 ? "var(--warning)" : "var(--text-xs)";
+});
 
-    // 2. Dilemma
-    document.getElementById("scenarioPrompt").innerText = data.dilemma;
-    const optionsContainer = document.getElementById("scenarioOptions");
-    const feedbackBox = document.getElementById("scenarioFeedback");
-    feedbackBox.style.display = "none";
+/* ═══ ENGINE TIER SELECTION ═══ */
+function selectTier(t) {
+  selectedTier = t;
+  document.querySelectorAll(".engine-tier").forEach(el => el.classList.remove("selected"));
+  document.getElementById("tier-" + t).classList.add("selected");
+  document.getElementById("apiKeySection").classList.toggle("visible", t === "api");
+  document.getElementById("activeTierLabel").textContent = { chrome: "Chrome AI", api: "API Key", heuristic: "Heuristic" }[t];
+}
 
-    optionsContainer.innerHTML = data.options.map((opt, i) => `
-      <button class="option-btn" onclick="checkOption(${i})">${opt.text}</button>
-    `).join("");
+/* ═══ CHROME AI AVAILABILITY CHECK ═══ */
+async function checkChromeAI() {
+  const dot = document.getElementById("dotChromeAI");
+  const status = document.getElementById("chromeStatus");
+  try {
+    if (window.ai && window.ai.languageModel) {
+      const caps = await window.ai.languageModel.capabilities();
+      if (caps.available === "readily" || caps.available === "after-download") {
+        dot.classList.add("active");
+        status.textContent = "Available";
+        status.className = "tier-status status-available";
+        selectTier("chrome"); // auto-upgrade
+        document.getElementById("engineBadge").textContent = "Chrome AI";
+        return true;
+      }
+    }
+  } catch(e) {}
+  dot.classList.remove("active");
+  status.textContent = "Unavailable";
+  status.className = "tier-status status-unavailable";
+  return false;
+}
 
-    // 3. Diff Table
-    const tbody = document.getElementById("diffTableBody");
-    tbody.innerHTML = data.diff.map(d => `
-      <tr>
-        <td class="legacy-row"><strong>Retired:</strong> ${d.legacy}</td>
-        <td class="modern-row"><strong>2026 Delta:</strong> ${d.modern}</td>
-      </tr>
-    `).join("");
+/* ═══ API KEY MANAGEMENT ═══ */
+function selectProvider(el, provider) {
+  document.querySelectorAll(".api-tab").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  selectedProvider = provider;
+  const saved = localStorage.getItem(`delta_api_${provider}`);
+  document.getElementById("apiKeyInput").value = saved ? "••••••••••••••••" : "";
+  document.getElementById("providerModelNote").textContent = PROVIDERS[provider].note;
+}
+
+function toggleKeyVis() {
+  const inp = document.getElementById("apiKeyInput");
+  const btn = document.querySelector(".key-toggle");
+  if (inp.type === "password") { inp.type = "text"; btn.textContent = "Hide"; }
+  else { inp.type = "password"; btn.textContent = "Show"; }
+}
+
+function saveApiKey() {
+  const val = document.getElementById("apiKeyInput").value.trim();
+  if (!val || val.includes("•")) return;
+  localStorage.setItem(`delta_api_${selectedProvider}`, val);
+  document.getElementById("apiStatus").textContent = "Configured";
+  document.getElementById("apiStatus").className = "tier-status status-available";
+  document.getElementById("dotAPIKey").classList.add("active");
+  document.getElementById("dotAPIKey").classList.remove("warn");
+  selectTier("api");
+  document.getElementById("engineBadge").textContent = PROVIDERS[selectedProvider].badge;
+  showToast("🔑", `API key saved — ${PROVIDERS[selectedProvider].name}`);
+}
+
+function clearApiKey() {
+  localStorage.removeItem(`delta_api_${selectedProvider}`);
+  document.getElementById("apiKeyInput").value = "";
+  // Check if any provider still has a key
+  const anyKey = ["gemini","openai","claude"].some(p => localStorage.getItem(`delta_api_${p}`));
+  if (!anyKey) {
+    document.getElementById("apiStatus").textContent = "Not configured";
+    document.getElementById("apiStatus").className = "tier-status status-unavailable";
+    document.getElementById("dotAPIKey").classList.remove("active");
+    if (selectedTier === "api") selectTier("heuristic");
+  }
+}
+
+/* Load saved key on startup — prefer gemini > openai > claude */
+(function initKeys() {
+  const order = ["gemini","openai","claude"];
+  const found = order.find(p => localStorage.getItem(`delta_api_${p}`));
+  if (found) {
+    selectedProvider = found;
+    document.getElementById("apiStatus").textContent = "Configured";
+    document.getElementById("apiStatus").className = "tier-status status-available";
+    document.getElementById("dotAPIKey").classList.add("active");
+    // Activate matching tab
+    document.querySelectorAll(".api-tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.provider === found);
+    });
+    document.getElementById("providerModelNote").textContent = PROVIDERS[found].note;
+    setTimeout(() => {
+      if (selectedTier === "heuristic") {
+        selectTier("api");
+        document.getElementById("engineBadge").textContent = PROVIDERS[found].badge;
+      }
+    }, 1200);
+  }
+})();
+
+checkChromeAI();
+
+/* ═══════════════════════════════════════════════════
+   PRUNING ENGINE — 3-TIER
+═══════════════════════════════════════════════════ */
+
+/* ── TIER 3: HEURISTIC ENGINE ── */
+function heuristicPrune(source, audience) {
+
+  const sentences = source.match(/[^.!?]+[.!?]+/g) || [source];
+
+  // DELTA SIGNAL — high-value change markers
+  const deltaMarkers = [
+    /\b(must|shall|required|mandate|immediate|replac|switch|eliminat|ban|prohibit|suspend|retir|accelerat|reduc|extend|shorten|increas|decreas|no longer|instead|henceforth|effective|update|new|change|revise|amend)\b/i,
+    /\b(within \d+|from \d+ to \d+|\d+ minutes?|\d+ hours?|\d+%|eGFR|MAP|mL\/kg|API|endpoint|tier \d)\b/i,
+    /\b(Q[1-4] 20\d\d|effective \w+ 20\d\d|as of 20\d\d)\b/i,
+  ];
+
+  // EXTRANEOUS SIGNAL — baseline knowledge, definitions, fluff
+  const extranMarkers = [
+    /^(sepsis|infection|phishing|password|handwash|hygiene|always|never|common|basic|ensure|remember|please|note that|it is important|be aware|overview|background|introduction|definition|what is|understand|familiar)\b/i,
+    /\b(defined as|refers to|is a|is the|are the|can be|may be|this document|this policy|this training|this module|all staff|all employees|everyone must|common sense)\b/i,
+    /\b(history of|background|since \d{4}|founded|established|originally|traditionally|prior to 20[01]\d)\b/i,
+  ];
+
+  const deltaSet = [];
+  const prunedSet = [];
+
+  sentences.forEach(s => {
+    const clean = s.trim();
+    if (clean.length < 20) return;
+
+    let deltaScore = 0, extranScore = 0;
+    deltaMarkers.forEach(r => { if (r.test(clean)) deltaScore++; });
+    extranMarkers.forEach(r => { if (r.test(clean)) extranScore++; });
+
+    if (extranScore > 0 && deltaScore === 0) prunedSet.push(clean);
+    else if (deltaScore > 0) deltaSet.push(clean);
+  });
+
+  // Extract named concepts for pruned chips
+  const prunedChips = extractPrunedConcepts(source, audience);
+
+  // Build legacy/modern pairs from delta sentences
+  const diffs = buildDiffRows(deltaSet, source);
+
+  // Build dilemma
+  const dilemma = buildDilemma(deltaSet, diffs, audience, selectedIndustry);
+
+  // Build options
+  const options = buildOptions(diffs, dilemma);
+
+  // Rationale from last delta sentence
+  const rationale = deltaSet.length > 1
+    ? deltaSet[deltaSet.length - 1].replace(/^[A-Z]/, c => c)
+    : "Review the full source document for the complete clinical or operational rationale.";
+
+  return { pruned: prunedChips, diff: diffs, dilemma, options, rationale };
+}
+
+function extractPrunedConcepts(source, audience) {
+  const chips = [];
+  const extran = [
+    { r:/sepsis|septic shock/i, label:"What is Sepsis?" },
+    { r:/hand hygiene|handwash|PPE\b/i, label:"Hand Hygiene & PPE" },
+    { r:/vital signs|vitals|blood pressure|temperature|heart rate/i, label:"Vital Signs Overview" },
+    { r:/phishing|social engineering/i, label:"What is Phishing?" },
+    { r:/password|credentials|multi.factor|MFA/i, label:"Password & MFA Basics" },
+    { r:/ticket|helpdesk|service desk|triage/i, label:"Basic Ticket Routing" },
+    { r:/active listening|rapport|trust/i, label:"Active Listening Skills" },
+    { r:/sales funnel|pipeline|prospecting/i, label:"Sales Funnel 101" },
+    { r:/crm|salesforce|log call|log activity/i, label:"CRM Logging Procedures" },
+    { r:/KYC|know your customer|customer identification/i, label:"KYC Overview" },
+    { r:/GDPR|privacy regulation|data protection regulation/i, label:"GDPR Background" },
+    { r:/iso 9001|quality management system definition/i, label:"ISO 9001 Intro" },
+    { r:/osha|workplace safety definition|general duty/i, label:"OSHA Basics Overview" },
+    { r:/incident response definition|what is an incident/i, label:"Incident Response 101" },
+    { r:/drug metabolism|pharmacokinetics basics/i, label:"Pharmacokinetics Basics" },
+  ];
+
+  extran.forEach(e => { if (e.r.test(source) || e.r.test(audience)) chips.push(e.label); });
+
+  if (chips.length < 2) {
+    chips.push("Elementary definitions", "Background context & history");
+  }
+  if (chips.length < 3) chips.push("Common-sense reminders");
+
+  return chips.slice(0, 6);
+}
+
+function buildDiffRows(deltaSet, source) {
+  const diffs = [];
+
+  // Pattern: "X replaced with Y" or "instead of X, use Y"
+  const replacePat = /(?:replac(?:e|ing|ed)\s+(.+?)\s+with\s+(.+?))[.\n]/gi;
+  const insteadPat = /instead of\s+(.+?)[,;]\s+(?:use|do|apply|trigger|execute)\s+(.+?)[.\n]/gi;
+  const fromToPat = /(?:from\s+)(\d+[^,;.]+)(?:\s+to\s+)(\d+[^,;.]+)/gi;
+  const banPat = /(?:ban(?:ned)?|prohibit(?:ed)?|no longer permit)\s+(.+?)(?:[,;.])/gi;
+  const mandatePat = /(?:must|shall|required to|mandatory(?:ily)?)\s+(?:now\s+)?(.+?)(?:[,;.])/gi;
+
+  let m;
+  while ((m = replacePat.exec(source)) !== null) {
+    diffs.push({ legacy: m[1].trim(), modern: m[2].trim() });
+  }
+  while ((m = insteadPat.exec(source)) !== null) {
+    diffs.push({ legacy: m[1].trim(), modern: m[2].trim() });
+  }
+  while ((m = fromToPat.exec(source)) !== null) {
+    diffs.push({ legacy: `Previous target: ${m[1].trim()}`, modern: `Updated target: ${m[2].trim()}` });
+  }
+  while ((m = banPat.exec(source)) !== null) {
+    if (m[1].trim().length > 5)
+      diffs.push({ legacy: m[1].trim() + " (permitted previously)", modern: "Prohibited — see updated SOP" });
   }
 
-  window.checkOption = function(idx) {
-    const opt = activeData.options[idx];
-    const box = document.getElementById("scenarioFeedback");
-    box.style.display = "block";
-    if (opt.correct) {
-      box.style.background = "#f0fdf4";
-      box.style.border = "1px solid #bbf7d0";
-      box.style.color = "#166534";
-      box.innerHTML = `<strong>✓ Target Protocol Applied:</strong> ${opt.note}`;
-    } else {
-      box.style.background = "#fef2f2";
-      box.style.border = "1px solid #fecaca";
-      box.style.color = "#991b1b";
-      box.innerHTML = `<strong>✕ Obsolete Habit Detected:</strong> ${opt.note}`;
+  // Fallback: use highest-scored delta sentence pairs
+  if (diffs.length === 0 && deltaSet.length >= 2) {
+    diffs.push({
+      legacy: "Previous SOP procedure for this scenario",
+      modern: deltaSet[0].length < 160 ? deltaSet[0] : deltaSet[0].substring(0, 155) + "..."
+    });
+    if (deltaSet.length > 1) {
+      diffs.push({
+        legacy: "Prior operational threshold / requirement",
+        modern: deltaSet[1].length < 160 ? deltaSet[1] : deltaSet[1].substring(0, 155) + "..."
+      });
     }
+  } else if (diffs.length === 0) {
+    diffs.push({
+      legacy: "Previous standard operating procedure",
+      modern: "Updated protocol per revised SOP"
+    });
+  }
+
+  return diffs.slice(0, 4);
+}
+
+function buildDilemma(deltaSet, diffs, audience, industry) {
+  // Extract numbers, times, entities for realism
+  const numbers = [];
+  deltaSet.forEach(s => {
+    const nums = s.match(/\d+\s*(?:minutes?|hours?|mL\/kg|%|mg\/kg|mmHg|mL|minutes|hours)/g);
+    if (nums) numbers.push(...nums);
+  });
+
+  const contextMap = {
+    healthcare:    "A patient presents acutely in your unit.",
+    cybersec:      "An alert fires on your SIEM dashboard.",
+    sales:         "It is the final day of Q3. A procurement director calls.",
+    finance:       "A transaction triggers an AML flag in your monitoring queue.",
+    legal:         "A data subject access request (DSAR) lands in your legal inbox.",
+    manufacturing: "A non-conformance is flagged mid-shift on the production line.",
+    logistics:     "A delivery exception escalates from the driver app.",
+    aviation:      "A maintenance squawk is raised 45 minutes before departure.",
+    construction:  "A site supervisor reports a near-miss before morning briefing.",
+    software:      "A P1 incident fires. On-call engineer receives the page.",
+    hr:            "An employee escalation requires immediate HR action.",
+    pharma:        "A batch deviation is identified during release testing.",
+    insurance:     "A large claims submission arrives with unusual indicators.",
+    default:       "A live operational scenario requires immediate action.",
+  };
+  const context = contextMap[industry] || contextMap.default;
+  const delta = diffs[0] ? `The applicable updated procedure is: ${diffs[0].modern.substring(0, 120)}.` : "";
+  const timeNote = numbers.length > 0 ? ` Time-sensitive — the new standard specifies ${numbers[0]}.` : "";
+
+  return `${context} Your team's existing training reflects the previous SOP. ${delta}${timeNote} What is your immediate action per the updated protocol?`;
+}
+
+function buildOptions(diffs, dilemma) {
+  const legacy = diffs[0] ? diffs[0].legacy : "Execute the previous SOP procedure";
+  const modern = diffs[0] ? diffs[0].modern : "Execute the updated protocol delta";
+  const second = diffs[1] ? diffs[1].legacy : "Escalate to supervisor for guidance";
+
+  return [
+    {
+      text: legacy.length < 100 ? legacy : legacy.substring(0, 95) + "...",
+      correct: false,
+      note: "Obsolete habit detected. This was the previous standard. The updated SOP explicitly retires this practice."
+    },
+    {
+      text: modern.length < 100 ? modern : modern.substring(0, 95) + "...",
+      correct: true,
+      note: "Correct. This applies the updated protocol delta. Full compliance with the revised SOP."
+    },
+    {
+      text: second.length < 100 ? second : second.substring(0, 95) + "...",
+      correct: false,
+      note: "Plausible but incorrect. Refer to the Delta Card for the precise updated procedure."
+    }
+  ];
+}
+
+/* ── TIER 2: API — Gemini / OpenAI / Claude (auto-latest model) ── */
+async function apiPrune(source, audience, topic) {
+  // Find first available key across providers in priority order
+  const tryOrder = [selectedProvider, ...["gemini","openai","claude"].filter(p => p !== selectedProvider)];
+  let key = null, provider = null;
+  for (const p of tryOrder) {
+    const k = localStorage.getItem(`delta_api_${p}`);
+    if (k) { key = k; provider = p; break; }
+  }
+  if (!key) throw new Error("No API key saved for any provider");
+
+  const prompt = buildLLMPrompt(source, audience, topic);
+  const cfg = PROVIDERS[provider];
+
+  if (provider === "gemini") {
+    const res = await fetch(cfg.endpoint(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 2048 }
+      })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(`Gemini ${res.status}: ${err?.error?.message || res.statusText}`);
+    }
+    const data = await res.json();
+    return parseJSONResponse(data.candidates?.[0]?.content?.parts?.[0]?.text);
+
+  } else if (provider === "openai") {
+    const res = await fetch(cfg.endpoint(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+      body: JSON.stringify({
+        model: cfg.model,
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.3,
+        max_tokens: 2048
+      })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(`OpenAI ${res.status}: ${err?.error?.message || res.statusText}`);
+    }
+    const data = await res.json();
+    return parseJSONResponse(data.choices?.[0]?.message?.content);
+
+  } else if (provider === "claude") {
+    const res = await fetch(cfg.endpoint(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: cfg.model,
+        max_tokens: 2048,
+        temperature: 0.3,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(`Claude API ${res.status}: ${err?.error?.message || res.statusText}`);
+    }
+    const data = await res.json();
+    return parseJSONResponse(data.content?.[0]?.text);
+  }
+}
+
+/* ── TIER 1: Chrome AI ── */
+async function chromeAIPrune(source, audience, topic) {
+  const session = await window.ai.languageModel.create({ temperature: 0.3 });
+  const prompt = buildLLMPrompt(source, audience, topic);
+  const result = await session.prompt(prompt);
+  session.destroy();
+  return parseJSONResponse(result);
+}
+
+function buildLLMPrompt(source, audience, topic) {
+  return `You are an expert instructional designer applying Sweller's Expertise Reversal Effect to strip baseline fluff from SOPs.
+
+AUDIENCE BASELINE: ${audience}
+
+SOURCE SOP: ${source}
+
+MODULE TITLE: ${topic}
+
+Apply cognitive pruning:
+1. PRUNE: Identify 3-5 concepts the audience already knows (definitions, common sense, background). List only names, not full sentences.
+2. DELTA: Extract the exact behavioral change from the SOP. What CHANGED? Not background, not definitions.
+3. Generate a 30-second operational dilemma that tests the precise edge where old habits fail.
+4. Write 3 answer options (1 correct, 2 plausible wrong habits).
+5. Build 2-3 "Then vs. Now" diff rows showing the retired practice vs. the updated protocol.
+
+Return ONLY valid JSON in this exact shape:
+{
+  "pruned": ["concept1", "concept2", "concept3"],
+  "dilemma": "30-second scenario text...",
+  "options": [
+    { "text": "legacy option", "correct": false, "note": "why wrong..." },
+    { "text": "correct updated action", "correct": true, "note": "why correct..." },
+    { "text": "plausible wrong", "correct": false, "note": "why wrong..." }
+  ],
+  "diff": [
+    { "legacy": "retired practice", "modern": "updated protocol delta" },
+    { "legacy": "previous threshold or rule", "modern": "new threshold or rule" }
+  ],
+  "rationale": "60-word evidence rationale for the change"
+}`;
+}
+
+function parseJSONResponse(text) {
+  if (!text) throw new Error("Empty response");
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("No JSON found in response");
+  return JSON.parse(match[0]);
+}
+
+/* ═══════════════════════════════════════════════════
+   MAIN PRUNE HANDLER
+═══════════════════════════════════════════════════ */
+document.getElementById("pruneBtn").addEventListener("click", async () => {
+  const topic = document.getElementById("topicInput").value.trim();
+  const audience = document.getElementById("audienceInput").value.trim();
+  const source = sourceInput.value.trim();
+
+  if (!source || source.length < 40) {
+    showToast("⚠️", "Paste a source SOP (at least 40 characters)", "warn"); return;
+  }
+  if (!audience) {
+    showToast("⚠️", "Define the audience baseline first", "warn"); return;
+  }
+
+  const btn = document.getElementById("pruneBtn");
+  btn.classList.add("loading");
+  btn.disabled = true;
+
+  clearLog();
+  appendLog("ok", "▶ Delta-ID cognitive pruning pipeline started");
+  appendLog("ok", `▶ Industry: ${selectedIndustry ? INDUSTRIES.find(i=>i.key===selectedIndustry)?.name : 'General'}`);
+  appendLog("ok", `▶ Source length: ${source.length} chars`);
+
+  document.getElementById("statusBadge").textContent = "⟳ Processing...";
+
+  let result = null;
+  let usedTier = "heuristic";
+
+  // Try tiers in order
+  if (selectedTier === "chrome" || selectedTier === "heuristic") {
+    if (selectedTier === "chrome" || (window.ai && window.ai.languageModel)) {
+      try {
+        appendLog("delta", "▶ Tier 1: Attempting Chrome AI (Gemini Nano)...");
+        result = await chromeAIPrune(source, audience, topic);
+        usedTier = "chrome";
+        appendLog("ok", "✓ Chrome AI generated delta successfully");
+      } catch(e) {
+        appendLog("warn", `⚠ Chrome AI: ${e.message} — falling through`);
+      }
+    }
+  }
+
+  if (!result && (selectedTier === "api" || (!result && selectedTier !== "heuristic"))) {
+    const anyKey = ["gemini","openai","claude"].find(p => localStorage.getItem(`delta_api_${p}`));
+    if (anyKey) {
+      const activeProv = localStorage.getItem(`delta_api_${selectedProvider}`) ? selectedProvider : anyKey;
+      try {
+        appendLog("delta", `▶ Tier 2: Calling ${PROVIDERS[activeProv].name} (${PROVIDERS[activeProv].model})...`);
+        result = await apiPrune(source, audience, topic);
+        usedTier = "api";
+        appendLog("ok", `✓ ${PROVIDERS[activeProv].name} generated delta successfully`);
+      } catch(e) {
+        appendLog("warn", `⚠ API error: ${e.message} — falling to heuristic`);
+      }
+    }
+  }
+
+  if (!result) {
+    appendLog("delta", "▶ Tier 3: Running heuristic sentence scoring engine...");
+    result = heuristicPrune(source, audience);
+    usedTier = "heuristic";
+    appendLog("ok", "✓ Heuristic engine complete");
+  }
+
+  // Build final activeData
+  activeData = {
+    topic: topic || "Protocol Delta Module",
+    audience,
+    source,
+    pruned: result.pruned || [],
+    dilemma: result.dilemma || "An operational scenario tests the boundary of the updated protocol.",
+    options: result.options || [],
+    diff: result.diff || [],
+    rationale: result.rationale || ""
   };
 
-  // Generate the standalone HTML simulation (with optional SCORM 1.2 API integration)
-  function buildModuleHtml(data, isScorm = false) {
-    return `<!DOCTYPE html>
+  // Log pruning
+  appendLog("prune", `▶ Stage 1: ${activeData.pruned.length} concepts flagged for suppression:`);
+  activeData.pruned.forEach(p => appendLog("prune", `  [PRUNED] ${p}`));
+  appendLog("delta", `▶ Stage 2: ${activeData.diff.length} behavioral delta(s) extracted`);
+  appendLog("ok", `▶ Stage 3: Diagnostic dilemma generated`);
+  appendLog("ok", `▶ Stage 3: Delta Diff Card rendered`);
+  setTimeout(() => {
+    appendLog("ok", `✓ Module complete — Engine: ${usedTier.toUpperCase()}`);
+    appendLog("ok", `✓ SCORM 1.2 manifest pre-compiled. Ready to export.`);
+  }, 200);
+
+  // Update stats
+  document.getElementById("statPruned").textContent = activeData.pruned.length;
+  document.getElementById("statDeltas").textContent = activeData.diff.length;
+  document.getElementById("statMinutes").textContent = "2–4";
+  document.getElementById("statEngine").textContent = usedTier === "chrome" ? "AI" : usedTier === "api" ? "LLM" : "JS";
+  document.getElementById("statusBadge").textContent = "✓ Generated";
+  document.getElementById("engineBadge").textContent = usedTier === "chrome" ? "Chrome AI" : usedTier === "api" ? (PROVIDERS[selectedProvider]?.badge || "LLM API") : "Heuristic";
+
+  renderAll();
+  populateEditPanel();
+  generated = true;
+
+  btn.classList.remove("loading");
+  btn.disabled = false;
+  showToast("✓", `Module generated via ${usedTier} engine`, "ok");
+});
+
+/* ═══ RENDER FUNCTIONS ═══ */
+function renderAll() {
+  renderPruning();
+  renderDilemma();
+  renderDelta();
+  renderPreview();
+}
+
+function renderPruning() {
+  document.getElementById("prunedChips").innerHTML = activeData.pruned.length
+    ? activeData.pruned.map(p => `<span class="pruned-tag">✕ ${p}</span>`).join("")
+    : `<span style="color:var(--text-xs);font-size:0.72rem;">No specific concepts flagged</span>`;
+}
+
+function renderDilemma() {
+  const L = ["A","B","C","D"];
+  document.getElementById("dilemmaContent").innerHTML = `
+    <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--primary);margin-bottom:8px;">⏱ 30-Second Diagnostic Scenario</div>
+    <div class="dilemma-box"><strong>Operational Scenario:</strong><br>${activeData.dilemma}</div>
+    <div id="dilemmaOpts">
+      ${activeData.options.map((o,i) => `
+        <button class="option-btn" onclick="checkOpt(${i})">
+          <span class="option-letter">${L[i]}</span>
+          <span>${o.text}</span>
+        </button>`).join("")}
+    </div>
+    <div id="dilemmaFeedback" class="feedback-box"></div>
+    ${activeData.rationale ? `
+    <div style="margin-top:14px;">
+      <div class="callout callout-info" style="margin-bottom:0;">
+        <span>📖</span>
+        <span><strong>Evidence Rationale:</strong> ${activeData.rationale}</span>
+      </div>
+    </div>` : ""}
+  `;
+}
+
+function renderDelta() {
+  document.getElementById("deltaContent").innerHTML = `
+    <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--success);margin-bottom:10px;">📋 Protocol Delta Card — Then vs. Now</div>
+    <table class="diff-table">
+      <thead><tr>
+        <th>🗑 Legacy Practice (Retired)</th>
+        <th>✅ Updated Protocol Delta (Active)</th>
+      </tr></thead>
+      <tbody>
+        ${activeData.diff.map(d => `<tr>
+          <td>${d.legacy}</td>
+          <td><strong>${d.modern}</strong></td>
+        </tr>`).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderPreview() {
+  const L = ["A","B","C"];
+  document.getElementById("previewBody").innerHTML = `
+    <div style="max-width:640px;margin:0 auto;">
+      <div style="border-bottom:3px solid #0284c7;padding-bottom:10px;margin-bottom:16px;">
+        <div style="font-size:0.65rem;background:#e0f2fe;color:#0369a1;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;">Delta-ID · Protocol Update</div>
+        <div style="font-size:1.05rem;font-weight:800;color:#0f172a;">${activeData.topic}</div>
+      </div>
+      <div style="border-left:4px solid #0284c7;background:#f0f9ff;padding:12px 14px;border-radius:0 7px 7px 0;margin-bottom:14px;font-size:0.875rem;color:#0c4a6e;line-height:1.6;">
+        <strong>Scenario:</strong> ${activeData.dilemma}
+      </div>
+      ${activeData.options.map((o,i) => `
+        <button style="display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #cbd5e1;padding:11px 13px;border-radius:7px;margin:7px 0;font-size:0.85rem;cursor:pointer;font-family:var(--font);line-height:1.4;" onclick="previewOpt(${i},this)">
+          <span style="width:22px;height:22px;border-radius:50%;border:1.5px solid #cbd5e1;font-size:0.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${L[i]||i+1}</span>
+          <span>${o.text}</span>
+        </button>`).join("")}
+      <div id="previewFeedback" style="display:none;padding:12px;border-radius:7px;font-size:0.85rem;margin-top:8px;"></div>
+      <div style="margin-top:18px;">
+        <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#166534;margin-bottom:8px;">Protocol Delta (Then vs. Now)</div>
+        <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+          <tr>
+            <th style="padding:8px 10px;background:#fff1f2;color:#991b1b;border:1px solid #e2e8f0;text-align:left;font-size:0.65rem;text-transform:uppercase;width:50%;">🗑 Retired Practice</th>
+            <th style="padding:8px 10px;background:#f0fdf4;color:#166534;border:1px solid #e2e8f0;text-align:left;font-size:0.65rem;text-transform:uppercase;width:50%;">✅ Active Delta</th>
+          </tr>
+          ${activeData.diff.map(d => `<tr>
+            <td style="padding:9px 10px;background:#fffbfb;border:1px solid #e2e8f0;color:#7f1d1d;">${d.legacy}</td>
+            <td style="padding:9px 10px;background:#f7fef9;border:1px solid #e2e8f0;"><strong style="color:#15803d;">${d.modern}</strong></td>
+          </tr>`).join("")}
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById("previewUrl").textContent = `${activeData.topic.substring(0,45)}... · learner view`;
+}
+
+/* ═══ OPTION CHECKS ═══ */
+window.checkOpt = function(idx) {
+  const o = activeData.options[idx];
+  const box = document.getElementById("dilemmaFeedback");
+  box.style.display = "block";
+  if (o.correct) {
+    box.style.cssText = "display:block;padding:12px 14px;border-radius:7px;font-size:0.85rem;line-height:1.5;margin-top:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;";
+    box.innerHTML = `<strong>✓ Target Protocol Applied:</strong> ${o.note}`;
+  } else {
+    box.style.cssText = "display:block;padding:12px 14px;border-radius:7px;font-size:0.85rem;line-height:1.5;margin-top:10px;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;";
+    box.innerHTML = `<strong>✕ Obsolete Habit Detected:</strong> ${o.note}`;
+  }
+};
+
+window.previewOpt = function(idx, btn) {
+  const o = activeData.options[idx];
+  const fb = document.getElementById("previewFeedback");
+  fb.style.display = "block";
+  if (o.correct) {
+    fb.style.cssText = "display:block;padding:12px;border-radius:7px;font-size:0.85rem;margin-top:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;";
+    fb.innerHTML = `<strong>✓ Target Protocol Applied:</strong> ${o.note}`;
+    btn.style.borderColor = "#4ade80"; btn.style.background = "#f0fdf4";
+  } else {
+    fb.style.cssText = "display:block;padding:12px;border-radius:7px;font-size:0.85rem;margin-top:8px;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;";
+    fb.innerHTML = `<strong>✕ Obsolete Habit Detected:</strong> ${o.note}`;
+    btn.style.borderColor = "#f87171"; btn.style.background = "#fff5f5";
+  }
+};
+
+/* ═══ EDIT PANEL ═══ */
+function populateEditPanel() {
+  document.getElementById("editCallout").style.display = "none";
+  document.getElementById("editPanel").style.display = "block";
+  document.getElementById("editDilemma").value = activeData.dilemma;
+  document.getElementById("editRationale").value = activeData.rationale || "";
+  const opts = document.getElementById("editOptions");
+  opts.innerHTML = `<div class="field-label" style="margin-bottom:8px;"><label>Answer Options</label><span class="field-hint">Mark correct with ✓</span></div>` +
+    activeData.options.map((o, i) => `
+      <div style="display:flex;gap:8px;margin-bottom:8px;align-items:flex-start;">
+        <button onclick="toggleCorrect(${i})" style="margin-top:2px;padding:3px 8px;border-radius:4px;font-size:0.7rem;font-weight:700;cursor:pointer;border:1px solid;${o.correct ? 'background:#dcfce7;color:#166534;border-color:#bbf7d0;' : 'background:#fff;color:var(--text-muted);border-color:var(--border);'}">${o.correct ? '✓' : '○'}</button>
+        <textarea rows="2" style="flex:1;font-size:0.8rem;" onchange="activeData.options[${i}].text=this.value">${o.text}</textarea>
+      </div>
+    `).join("");
+}
+
+window.toggleCorrect = function(idx) {
+  activeData.options.forEach((o, i) => { o.correct = i === idx; });
+  populateEditPanel();
+};
+
+function applyEdits() {
+  activeData.dilemma = document.getElementById("editDilemma").value;
+  activeData.rationale = document.getElementById("editRationale").value;
+  renderAll();
+  showToast("✓", "Edits applied — preview refreshed", "ok");
+}
+
+/* ═══ LOG HELPERS ═══ */
+function appendLog(type, msg) {
+  const log = document.getElementById("analysisLog");
+  const now = new Date();
+  const ts = `[${String(now.getSeconds()).padStart(2,"0")}:${String(now.getMilliseconds()).padStart(3,"0")}]`;
+  const line = document.createElement("span");
+  line.className = "log-line";
+  line.innerHTML = `<span class="log-ts">${ts}</span><span class="log-${type}">${msg}</span>`;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+}
+function clearLog() { document.getElementById("analysisLog").innerHTML = ""; }
+
+/* ═══ BUILD MODULE HTML ═══ */
+function buildModuleHtml(data, isScorm = false) {
+  const showDiff = document.getElementById("toggleDiffCard").classList.contains("on");
+  const trigger = document.getElementById("completionTrigger").value;
+  const trackTime = document.getElementById("toggleTime").classList.contains("on");
+  const L = ["A","B","C","D"];
+
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${data.topic}</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; padding: 24px; line-height: 1.5; }
-    .card { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    h2 { font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-bottom: 16px; border-bottom: 2px solid #0284c7; padding-bottom: 8px; }
-    .box { border-left: 4px solid #0284c7; background: #f0f9ff; padding: 14px 16px; border-radius: 0 6px 6px 0; margin-bottom: 16px; font-size: 0.95rem; }
-    .opt-btn { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #cbd5e1; padding: 12px 14px; border-radius: 6px; margin: 8px 0; cursor: pointer; font-size: 0.9rem; }
-    .opt-btn:hover { background: #f1f5f9; border-color: #0284c7; }
-    .feedback { display: none; margin: 16px 0; padding: 14px; border-radius: 6px; font-size: 0.9rem; }
-    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.85rem; }
-    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
-    th { background: #f8fafc; font-weight: 700; }
-    .legacy { background: #fff1f2; }
-    .delta { background: #f0fdf4; }
-  </style>
-  ${isScorm ? `
-  <script>
-    var scormAPI = null;
-    function findAPI(win) {
-      var findAttempts = 0;
-      while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
-        findAttempts++;
-        if (findAttempts > 7) return null;
-        win = win.parent;
-      }
-      return win.API;
-    }
-    window.addEventListener("load", function() {
-      scormAPI = findAPI(window);
-      if (!scormAPI && window.opener) scormAPI = findAPI(window.opener);
-      if (scormAPI) {
-        scormAPI.LMSInitialize("");
-        scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
-        scormAPI.LMSCommit("");
-      }
-    });
-    window.addEventListener("beforeunload", function() {
-      if (scormAPI) {
-        scormAPI.LMSCommit("");
-        scormAPI.LMSFinish("");
-      }
-    });
-    function reportScormComplete() {
-      if (scormAPI) {
-        scormAPI.LMSSetValue("cmi.core.lesson_status", "completed");
-        scormAPI.LMSCommit("");
-      }
-    }
-  <\/script>` : ''}
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>${data.topic}</title>
+${isScorm ? `<script>
+var API=null,t0=Date.now();
+function findAPI(w){var n=0;while(!w.API&&w.parent&&w.parent!==w){if(++n>7)return null;w=w.parent;}return w.API;}
+window.addEventListener("load",function(){
+  API=findAPI(window);if(!API&&window.opener)API=findAPI(window.opener);
+  if(API){API.LMSInitialize("");API.LMSSetValue("cmi.core.lesson_status","incomplete");API.LMSCommit("");}
+});
+window.addEventListener("beforeunload",function(){
+  if(API){${trackTime?`var e=Math.floor((Date.now()-t0)/1000),h=Math.floor(e/3600),m=Math.floor((e%3600)/60),s=e%60;API.LMSSetValue("cmi.core.session_time",h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"));`:''}
+  API.LMSCommit("");API.LMSFinish("");}
+});
+function done(){if(API){API.LMSSetValue("cmi.core.lesson_status","completed");API.LMSCommit("");}}
+<\/script>${trigger==="viewed"?`<script>window.addEventListener("load",function(){setTimeout(function(){typeof done!=="undefined"&&done();},2000)});<\/script>`:''}` : ''}
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#0f172a;padding:24px;line-height:1.6;}
+.wrap{max-width:760px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:28px;box-shadow:0 4px 12px rgba(0,0,0,0.06);}
+.hdr{border-bottom:3px solid #0284c7;padding-bottom:12px;margin-bottom:20px;}
+.pill{display:inline-block;background:#e0f2fe;color:#0369a1;font-size:0.65rem;font-weight:700;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+.title{font-size:1.2rem;font-weight:800;}
+.scen{border-left:4px solid #0284c7;background:#f0f9ff;padding:14px 16px;border-radius:0 7px 7px 0;margin-bottom:18px;font-size:.95rem;color:#0c4a6e;}
+.opt{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #cbd5e1;padding:12px 14px;border-radius:7px;margin:8px 0;cursor:pointer;font-size:.9rem;font-family:inherit;transition:all .15s;}
+.opt:hover{border-color:#0284c7;background:#f0f9ff;}
+.ltr{width:22px;height:22px;border-radius:50%;border:1.5px solid #cbd5e1;font-size:.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.fb{display:none;padding:14px;border-radius:7px;font-size:.9rem;margin:12px 0;}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.85rem;}
+th,td{border:1px solid #e2e8f0;padding:10px 12px;text-align:left;}
+th:first-child{background:#fff1f2;color:#991b1b;font-size:.68rem;text-transform:uppercase;}
+th:last-child{background:#f0fdf4;color:#166534;font-size:.68rem;text-transform:uppercase;}
+td:first-child{background:#fffbfb;color:#7f1d1d;}
+td:last-child{background:#f7fef9;}
+.dtitle{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#166534;margin:24px 0 8px;}
+</style>
 </head>
 <body>
-  <div class="card">
-    <h2>${data.topic}</h2>
-    <div class="box"><strong>Operational Challenge:</strong><br>${data.dilemma}</div>
-    <div id="options">
-      ${data.options.map((opt, i) => `
-        <button class="opt-btn" onclick="handleChoice(${i})">${opt.text}</button>
-      `).join("")}
-    </div>
-    <div id="fb" class="feedback"></div>
-
-    <div style="margin-top: 24px;">
-      <h3 style="font-size: 0.9rem; font-weight: 700; color: #166534; text-transform: uppercase;">Protocol Delta (Then vs. Now)</h3>
-      <table>
-        <tr><th style="width: 50%;">Retired Practice</th><th style="width: 50%;">Active 2026 Protocol Delta</th></tr>
-        ${data.diff.map(d => `<tr><td class="legacy">${d.legacy}</td><td class="delta"><strong>${d.modern}</strong></td></tr>`).join("")}
-      </table>
-    </div>
+<div class="wrap">
+  <div class="hdr">
+    <div class="pill">Delta-ID Module · 2026 Protocol Update</div>
+    <div class="title">${data.topic}</div>
   </div>
+  <div class="scen"><strong>Operational Scenario:</strong><br>${data.dilemma}</div>
+  <div id="opts">
+    ${data.options.map((o,i)=>`<button class="opt" onclick="go(${i},this)"><span class="ltr">${L[i]||i+1}</span><span>${o.text}</span></button>`).join("")}
+  </div>
+  <div id="fb" class="fb"></div>
+  ${showDiff?`<div class="dtitle">📋 Protocol Delta — Then vs. Now</div>
+  <table>
+    <tr><th>🗑 Retired Practice</th><th>✅ Active 2026 Protocol Delta</th></tr>
+    ${data.diff.map(d=>`<tr><td>${d.legacy}</td><td><strong>${d.modern}</strong></td></tr>`).join("")}
+  </table>`:''}
+</div>
+<script>
+var o=${JSON.stringify(data.options)};
+function go(i,b){
+  var fb=document.getElementById("fb"),opt=o[i];
+  fb.style.display="block";
+  if(opt.correct){fb.style.cssText="display:block;padding:14px;border-radius:7px;font-size:.9rem;margin:12px 0;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;";fb.innerHTML="<strong>✓ Target Protocol Applied:</strong> "+opt.note;b.style.borderColor="#4ade80";b.style.background="#f0fdf4";${isScorm&&trigger!=="viewed"?'typeof done!=="undefined"&&done();':''}}
+  else{fb.style.cssText="display:block;padding:14px;border-radius:7px;font-size:.9rem;margin:12px 0;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;";fb.innerHTML="<strong>✕ Obsolete Habit Detected:</strong> "+opt.note;b.style.borderColor="#f87171";b.style.background="#fff5f5";${isScorm&&trigger==="any"?'typeof done!=="undefined"&&done();':''}}
+}
+<\/script>
+</body></html>`;
+}
 
-  <script>
-    var opts = ${JSON.stringify(data.options)};
-    function handleChoice(i) {
-      var fb = document.getElementById("fb");
-      fb.style.display = "block";
-      var o = opts[i];
-      if (o.correct) {
-        fb.style.background = "#f0fdf4";
-        fb.style.border = "1px solid #bbf7d0";
-        fb.style.color = "#166534";
-        fb.innerHTML = "<strong>✓ Target Protocol Applied:</strong> " + o.note;
-        ${isScorm ? 'reportScormComplete();' : ''}
-      } else {
-        fb.style.background = "#fef2f2";
-        fb.style.border = "1px solid #fecaca";
-        fb.style.color = "#991b1b";
-        fb.innerHTML = "<strong>✕ Obsolete Habit Detected:</strong> " + o.note;
-      }
-    }
-  <\/script>
-</body>
-</html>`;
-  }
-
-  // Generate SCORM 1.2 imsmanifest.xml
-  function buildManifest(data) {
-    const safeId = data.topic.toLowerCase().replace(/[^a-z0-9]/g, "_").substring(0, 24);
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<manifest identifier="MANIFEST_${safeId}" version="1.2"
-          xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
-          xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
-          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:schemaLocation="http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd
-                              http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
-  <metadata>
-    <schema>ADL SCORM</schema>
-    <schemaversion>1.2</schemaversion>
-  </metadata>
-  <organizations default="ORG_${safeId}">
-    <organization identifier="ORG_${safeId}">
+/* ═══ MANIFEST ═══ */
+function buildManifest(data) {
+  const id = (document.getElementById("scoId").value.trim() ||
+    data.topic.toLowerCase().replace(/[^a-z0-9]/g,"_").substring(0,24));
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="MANIFEST_${id}" version="1.2"
+  xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
+  <metadata><schema>ADL SCORM</schema><schemaversion>1.2</schemaversion></metadata>
+  <organizations default="ORG_${id}">
+    <organization identifier="ORG_${id}">
       <title>${data.topic}</title>
-      <item identifier="ITEM_${safeId}" identifierref="RES_${safeId}">
-        <title>${data.topic}</title>
-      </item>
+      <item identifier="ITEM_${id}" identifierref="RES_${id}"><title>${data.topic}</title></item>
     </organization>
   </organizations>
   <resources>
-    <resource identifier="RES_${safeId}" type="webcontent" adlcp:scormtype="sco" href="index.html">
+    <resource identifier="RES_${id}" type="webcontent" adlcp:scormtype="sco" href="index.html">
       <file href="index.html"/>
     </resource>
   </resources>
 </manifest>`;
-  }
+}
 
-  // Toast Helper
-  function showToast(msg) {
-    const t = document.getElementById("toast");
-    t.innerText = msg;
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 3000);
-  }
+/* ═══ TOAST ═══ */
+function showToast(icon, msg, type = "ok") {
+  const t = document.getElementById("toast");
+  document.getElementById("toastIcon").textContent = icon;
+  document.getElementById("toastMsg").textContent = msg;
+  t.style.borderLeft = type === "warn" ? "3px solid #fbbf24" : "3px solid #4ade80";
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3000);
+}
 
-  // Download Trigger
-  function triggerDownload(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
+/* ═══ DOWNLOAD ═══ */
+function dl(blob, name) {
+  const u = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: u, download: name });
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(u);
+}
 
-  // EVENT LISTENERS
+/* ═══ EXPORT BUTTONS ═══ */
+document.getElementById("btnDownloadHtml").addEventListener("click", () => {
+  if (!generated) { showToast("⚠️","Generate a module first","warn"); return; }
+  dl(new Blob([buildModuleHtml(activeData,false)],{type:"text/html"}), "delta-module.html");
+  showToast("📄","Standalone HTML downloaded");
+});
 
-  // 1. Render Live Preview
-  document.getElementById("btnPreview").addEventListener("click", () => {
-    renderPreview(activeData);
-    showToast("Live preview refreshed!");
+document.getElementById("btnDownloadScorm").addEventListener("click", () => {
+  if (!generated) { showToast("⚠️","Generate a module first","warn"); return; }
+  if (typeof JSZip === "undefined") { showToast("⚠️","JSZip not loaded — check connection","warn"); return; }
+  const zip = new JSZip();
+  zip.file("index.html", buildModuleHtml(activeData,true));
+  zip.file("imsmanifest.xml", buildManifest(activeData));
+  zip.generateAsync({type:"blob"}).then(c => {
+    const name = activeData.topic.substring(0,30).replace(/[^a-z0-9]/gi,"-").toLowerCase();
+    dl(c, `${name}-scorm12.zip`);
+    showToast("📦","SCORM 1.2 package exported!");
   });
+});
 
-  // 2. Download Standalone HTML
-  document.getElementById("btnDownloadHtml").addEventListener("click", () => {
-    const htmlContent = buildModuleHtml(activeData, false);
-    const blob = new Blob([htmlContent], { type: "text/html" });
-    triggerDownload(blob, "delta-module.html");
-  });
+document.getElementById("btnCopyRise").addEventListener("click", () => {
+  if (!generated) { showToast("⚠️","Generate a module first","warn"); return; }
+  const base = document.getElementById("cdnUrl").value.trim() || "https://YOUR_HOSTED_URL";
+  const resp = document.getElementById("toggleResponsive").classList.contains("on");
+  const code = resp
+    ? `<iframe src="${base}/index.html" width="100%" height="680" style="border:none;border-radius:8px;max-width:800px;" allowfullscreen loading="lazy" title="${activeData.topic}"></iframe>`
+    : `<iframe src="${base}/index.html" width="800" height="680" style="border:none;border-radius:8px;" title="${activeData.topic}"></iframe>`;
+  navigator.clipboard.writeText(code).then(() => showToast("📐","Rise 360 embed code copied!"));
+});
 
-  // 3. Download SCORM 1.2 (.zip)
-  document.getElementById("btnDownloadScorm").addEventListener("click", () => {
-    if (typeof JSZip === "undefined") {
-      alert("JSZip library not yet loaded. Please check your internet connection.");
-      return;
-    }
-    const zip = new JSZip();
-    zip.file("index.html", buildModuleHtml(activeData, true));
-    zip.file("imsmanifest.xml", buildManifest(activeData));
-    
-    zip.generateAsync({ type: "blob" }).then(content => {
-      triggerDownload(content, "delta-module-scorm12.zip");
-      showToast("SCORM 1.2 package exported!");
-    });
-  });
+document.getElementById("btnCopyManifest").addEventListener("click", () => {
+  if (!generated) { showToast("⚠️","Generate a module first","warn"); return; }
+  navigator.clipboard.writeText(buildManifest(activeData)).then(() => showToast("🗂","imsmanifest.xml copied!"));
+});
 
-  // 4. Copy Rise 360 Embed Code
-  document.getElementById("btnCopyRise").addEventListener("click", () => {
-    const embedCode = `<iframe src="https://YOUR_HOSTED_URL/index.html" width="100%" height="650" style="border:none; border-radius:8px;" allowfullscreen></iframe>`;
-    navigator.clipboard.writeText(embedCode).then(() => {
-      showToast("Rise 360 <iframe> snippet copied to clipboard!");
-    });
-  });
-
-  // 5. Clear
-  document.getElementById("btnClear").addEventListener("click", () => {
-    document.getElementById("audienceInput").value = "";
-    document.getElementById("topicInput").value = "";
-    document.getElementById("sourceInput").value = "";
-    document.getElementById("prunedChips").innerHTML = "";
-    document.getElementById("scenarioPrompt").innerText = "Enter SOP details on the left and click 'Prune & Rebuild Delta'.";
-    document.getElementById("scenarioOptions").innerHTML = "";
-    document.getElementById("scenarioFeedback").style.display = "none";
-    document.getElementById("diffTableBody").innerHTML = "";
-    showToast("Inputs cleared.");
-  });
-
-  // Presets & Rebuild
-  document.getElementById("presetSelect").addEventListener("change", (e) => {
-    activeData = presets[e.target.value];
-    document.getElementById("topicInput").value = activeData.topic;
-    document.getElementById("audienceInput").value = activeData.audience;
-    document.getElementById("sourceInput").value = activeData.source;
-    renderPreview(activeData);
-  });
-
-  document.getElementById("pruneBtn").addEventListener("click", () => {
-    activeData = {
-      topic: document.getElementById("topicInput").value || "Custom Protocol Delta",
-      audience: document.getElementById("audienceInput").value,
-      source: document.getElementById("sourceInput").value,
-      pruned: ["Prerequisite fundamentals", "General definitions", "Common sense reminders"],
-      dilemma: "Based on the updated SOP: A live workplace dilemma occurs testing the exact boundary of the new standard.",
-      options: [
-        { text: "Execute the legacy habit / previous SOP procedure", correct: false, note: "Obsolete habit detected. Fails new compliance threshold." },
-        { text: "Execute the new protocol delta as dictated by the updated SOP", correct: true, note: "Correct 2026 standard applied successfully." }
-      ],
-      diff: [
-        { legacy: "Historical SOP procedure", modern: "2026 Protocol Delta derived from updated source" }
-      ]
-    };
-    renderPreview(activeData);
-    showToast("Custom SOP pruned & updated!");
-  });
-
-  // Initial load
-  renderPreview(activeData);
+/* Initial log */
+appendLog("ok","▶ Delta-ID Studio v2 ready");
+appendLog("ok","▶ Select an industry domain and paste your SOP to begin");
 </script>
 </body>
 </html>
