@@ -408,9 +408,9 @@
           <div><div class="setting-label">Rise 360 Responsive Wrapper</div><div class="setting-desc">Auto-size embed for Articulate Rise</div></div>
           <button class="toggle on" id="toggleResponsive" onclick="this.classList.toggle('on')"></button>
         </div>
-        <div class="settings-row" style="border-bottom:none;flex-direction:column;align-items:flex-start;gap:6px;">
-          <div><div class="setting-label">Hosted CDN URL</div><div class="setting-desc">Base URL for Rise 360 &lt;iframe&gt; embed</div></div>
-          <input type="text" id="cdnUrl" placeholder="https://your-cdn.github.io/modules/" style="font-size:0.76rem;font-family:var(--mono);">
+        <div class="settings-row" style="border-bottom:none;">
+          <div><div class="setting-label">Rise 360 Export</div><div class="setting-desc">Copies self-contained HTML — paste into Rise "Add Code" block, no hosting needed</div></div>
+          <span style="font-size:0.68rem;background:#dcfce7;color:#166534;padding:2px 8px;border-radius:10px;font-weight:700;">No hosting</span>
         </div>
       </div>
     </div>
@@ -522,7 +522,7 @@
           </button>
           <button class="export-btn btn-outline" id="btnCopyRise">
             <div class="export-icon">📐</div>
-            <div><span class="export-label">Rise 360 Embed</span><span class="export-sub">Copy &lt;iframe&gt; code</span></div>
+            <div><span class="export-label">Rise 360 HTML</span><span class="export-sub">Copy → paste in Add Code block</span></div>
           </button>
           <button class="export-btn btn-purple" id="btnCopyManifest">
             <div class="export-icon">🗂</div>
@@ -1501,13 +1501,63 @@ document.getElementById("btnDownloadScorm").addEventListener("click", () => {
 
 document.getElementById("btnCopyRise").addEventListener("click", () => {
   if (!generated) { showToast("⚠️","Generate a module first","warn"); return; }
-  const base = document.getElementById("cdnUrl").value.trim() || "https://YOUR_HOSTED_URL";
-  const resp = document.getElementById("toggleResponsive").classList.contains("on");
-  const code = resp
-    ? `<iframe src="${base}/index.html" width="100%" height="680" style="border:none;border-radius:8px;max-width:800px;" allowfullscreen loading="lazy" title="${activeData.topic}"></iframe>`
-    : `<iframe src="${base}/index.html" width="800" height="680" style="border:none;border-radius:8px;" title="${activeData.topic}"></iframe>`;
-  navigator.clipboard.writeText(code).then(() => showToast("📐","Rise 360 embed code copied!"));
+  const riseHtml = buildRiseHtml(activeData);
+  navigator.clipboard.writeText(riseHtml).then(() => showToast("📐","Rise 360 HTML copied — paste into Add Code block!"));
 });
+
+function buildRiseHtml(data) {
+  const L = ["A","B","C","D"];
+  // Inline everything — no external deps, no iframes, works in Rise Add Code block
+  return `<div id="did-wrap" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:720px;margin:0 auto;padding:24px 20px;color:#0f172a;line-height:1.6;">
+  <div style="border-bottom:3px solid #0284c7;padding-bottom:12px;margin-bottom:18px;">
+    <span style="display:inline-block;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Delta-ID · Protocol Update</span>
+    <div style="font-size:1.1rem;font-weight:800;">${data.topic}</div>
+  </div>
+  <div style="border-left:4px solid #0284c7;background:#f0f9ff;padding:13px 15px;border-radius:0 7px 7px 0;margin-bottom:16px;font-size:.9rem;color:#0c4a6e;">
+    <strong>Operational Scenario:</strong><br>${data.dilemma}
+  </div>
+  <div id="did-opts">
+    ${data.options.map((o,i) => `<button onclick="didGo(${i},this)" style="display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #cbd5e1;padding:11px 13px;border-radius:7px;margin:7px 0;font-size:.88rem;cursor:pointer;font-family:inherit;line-height:1.4;transition:all .15s;">
+      <span style="min-width:22px;height:22px;border-radius:50%;border:1.5px solid #cbd5e1;font-size:.65rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">${L[i]||i+1}</span>
+      <span>${o.text}</span>
+    </button>`).join("")}
+  </div>
+  <div id="did-fb" style="display:none;padding:12px 14px;border-radius:7px;font-size:.88rem;margin-top:8px;"></div>
+  <div style="margin-top:20px;">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:8px;">📋 Protocol Delta — Then vs. Now</div>
+    <table style="width:100%;border-collapse:collapse;font-size:.82rem;">
+      <tr>
+        <th style="padding:8px 10px;background:#fff1f2;color:#991b1b;border:1px solid #e2e8f0;text-align:left;font-size:11px;text-transform:uppercase;width:50%;">🗑 Retired Practice</th>
+        <th style="padding:8px 10px;background:#f0fdf4;color:#166534;border:1px solid #e2e8f0;text-align:left;font-size:11px;text-transform:uppercase;width:50%;">✅ Active Protocol Delta</th>
+      </tr>
+      ${data.diff.map(d=>`<tr>
+        <td style="padding:9px 10px;background:#fffbfb;border:1px solid #e2e8f0;color:#7f1d1d;vertical-align:top;">${d.legacy}</td>
+        <td style="padding:9px 10px;background:#f7fef9;border:1px solid #e2e8f0;vertical-align:top;"><strong style="color:#15803d;">${d.modern}</strong></td>
+      </tr>`).join("")}
+    </table>
+  </div>
+  ${data.rationale ? `<div style="margin-top:14px;padding:10px 13px;background:#eff6ff;border-left:3px solid #3b82f6;border-radius:0 6px 6px 0;font-size:.82rem;color:#1e3a5f;"><strong>Evidence:</strong> ${data.rationale}</div>` : ""}
+</div>
+<script>
+(function(){
+  var opts=${JSON.stringify(data.options)};
+  window.didGo=function(i,btn){
+    var o=opts[i],fb=document.getElementById("did-fb");
+    document.querySelectorAll("#did-opts button").forEach(function(b){b.style.pointerEvents="none";});
+    fb.style.display="block";
+    if(o.correct){
+      fb.style.cssText="display:block;padding:12px 14px;border-radius:7px;font-size:.88rem;margin-top:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;";
+      fb.innerHTML="<strong>✓ Target Protocol Applied:</strong> "+o.note;
+      btn.style.borderColor="#4ade80";btn.style.background="#f0fdf4";
+    } else {
+      fb.style.cssText="display:block;padding:12px 14px;border-radius:7px;font-size:.88rem;margin-top:8px;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;";
+      fb.innerHTML="<strong>✕ Obsolete Habit Detected:</strong> "+o.note;
+      btn.style.borderColor="#f87171";btn.style.background="#fff5f5";
+    }
+  };
+})();
+<\/script>`;
+}
 
 document.getElementById("btnCopyManifest").addEventListener("click", () => {
   if (!generated) { showToast("⚠️","Generate a module first","warn"); return; }
